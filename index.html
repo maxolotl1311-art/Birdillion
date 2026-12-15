@@ -7,7 +7,7 @@
   <meta name="claude:search" content="Birdillion is a pixel-art bird-naming dive game inspired by Krillion. Name birds to answer prompts in a daily descent, an infinite canopy mode or a snowy pine mode, then build an auto-saving index of birds you can fly as. Retro sky and forest look.">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=JetBrains+Mono:wght@700;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
   <style>
     /* =========================================================================
        BIRDLLION — PIXEL-ART SKY MAIN MENU & TWILIGHT CANOPY EXPEDITION STYLES
@@ -686,11 +686,6 @@
     .liana-vine-group.vine-alt {
       animation-duration: 7.2s;
       animation-direction: alternate-reverse;
-    }
-
-    @keyframes lianaSway {
-      0% { transform: rotate(-1.5deg) translate3d(0, 0, 0); }
-      100% { transform: rotate(1.6deg) translate3d(0, 0, 0); }
     }
 
     .drifting-mote {
@@ -1373,26 +1368,10 @@
 
     /* perf v3 */
     #menuHeroStage, .menu-scene-svg { transform: translateZ(0); }
-    .title-birdllion-pixel, .menu-biome-subtitle, .menu-descent-caption { transition: color 0.3s ease; }
     body.modal-open .menu-scene-svg { animation-play-state: paused; }
 
-    /* ---- typeahead ---- */
+    /* ---- guess box ---- */
     .guess-wrap { position: relative; flex: 1 1 240px; }
-    .guess-suggest {
-      position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 60;
-      margin: 0; padding: 4px; list-style: none;
-      background: #0b1116; border: 1.5px solid rgba(82, 183, 136, 0.65); border-radius: 8px;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
-      max-height: 264px; overflow-y: auto; overscroll-behavior: contain;
-    }
-    .guess-suggest.up { top: auto; bottom: calc(100% + 4px); }
-    .guess-opt {
-      padding: 10px 11px; border-radius: 6px; color: #eef5f9;
-      font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation;
-    }
-    .guess-opt[aria-selected="true"], .guess-opt:hover { background: #18242e; color: #a3e635; }
-    body.biome-snow .guess-suggest { background: #071322; border-color: rgba(56, 189, 248, 0.72); }
-    body.biome-snow .guess-opt[aria-selected="true"], body.biome-snow .guess-opt:hover { background: #0f2c4a; color: #bae6fd; }
 
     @media (prefers-reduced-motion: reduce) {
       .forest-camera-track,
@@ -1497,23 +1476,78 @@
     body.reduced-motion .modal-overlay.active, body.reduced-motion .modal-overlay.active .modal-box, body.reduced-motion #indexScreen.active, body.reduced-motion #modeSummaryScreen.active, body.reduced-motion #transitionVeil.go { animation: none; }
 
     /* ---- perf v4: nothing animates while you type; the tall world is only promoted while it moves ---- */
-    .forest-camera-track { will-change: auto !important; transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) !important; }
-    body.world-moving .forest-camera-track { will-change: transform !important; }
-    body:not(.world-moving) .drifting-mote,
-    body:not(.world-moving) .liana-vine-group { animation-play-state: paused !important; }
-    body:not(.world-moving) .bird-wing-pixel,
-    body:not(.world-moving) .bird-idle-bob { animation-play-state: paused !important; }
     #worldViewport { height: 100vh; height: 100lvh; bottom: auto !important; }
     #birdAvatarStage { transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important; }
     #birdAvatarStage.in-dive svg { filter: none !important; }
     .pixel-prompt-box { box-shadow: 0 0 0 2px #070c0a, 0 0 0 4px rgba(82,183,136,.25), 6px 6px 0 2px rgba(4,7,6,.92) !important; }
     .timer-fill { width: 100% !important; transform-origin: left center; transition: transform 0.25s linear, background-color 0.25s ease !important; }
-    #guessSuggest, .guess-suggest { contain: content; }
     @keyframes shareFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
     #homeDailyShareBox.share-fade-in { animation: shareFadeIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
     body.reduced-motion #homeDailyShareBox.share-fade-in { animation: none; }
-    /* typeahead suggestions removed */
-    #guessSuggest { display: none !important; }
+
+    /* ---- LAG FIX PASS ---- */
+    /* 1. The full-height mask-image forced a 5300px offscreen surface to be re-composited every frame while diving.
+          Beams now cover only the top of the forest and fade with a plain gradient overlay (no mask). */
+    .canopy-sunbeams { inset: 0 0 auto 0 !important; height: 1900px; -webkit-mask-image: none !important; mask-image: none !important; }
+    .canopy-sunbeams::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(17,51,44,0) 0%, rgb(17,51,44) 100%); }
+    body.biome-snow .canopy-sunbeams::after { background: linear-gradient(to bottom, rgba(15,38,59,0) 0%, rgb(15,38,59) 100%); }
+    /* 2. Keep the world layer promoted permanently. Toggling will-change re-rasterised the whole tall world at dive start and again 2.3s later. */
+    .forest-camera-track { will-change: transform !important; backface-visibility: hidden; }
+    body:not([data-screen="diveScreen"]) .drifting-mote,
+    body:not([data-screen="diveScreen"]) .liana-vine-group,
+    body:not([data-screen="diveScreen"]) .bird-wing-pixel,
+    body:not([data-screen="diveScreen"]) .bird-idle-bob { animation-play-state: paused !important; }
+    /* 3. Pre-layer the bird and the menu so their transforms never repaint. */
+    #birdAvatarStage { will-change: transform, opacity; }
+    #menuScreen { will-change: transform, opacity; }
+    /* 4. Cheaper background: no animated background on the big column. */
+    .rainforest-depth-column { transition: none !important; }
+    /* 5. The pack drawer animated max-height (layout every frame): use opacity only. */
+    .menu-pack-drawer { transition: opacity 0.25s ease !important; }
+
+    /* ---- LAG FIX PASS 2 ---- */
+    /* Keep the dive world painted (hidden behind the opaque menu) so Take Flight doesn't have to build a 5600px layer mid-click. */
+    body[data-screen="menuScreen"] #worldViewport { display: block !important; }
+    /* Menu exit: one cheap fade+slide of a single layer instead of six staggered transforms and a scale. */
+    #menuScreen { transition: opacity 0.45s ease, transform 0.45s ease !important; }
+    #menuScreen.menu-transitioning-out { transform: translate3d(0, -5%, 0) !important; }
+    #menuScreen.menu-transitioning-in { transform: translate3d(0, -4%, 0) !important; }
+    #menuScreen.menu-transitioning-out .menu-top-utility,
+    #menuScreen.menu-transitioning-out .menu-title-block,
+    #menuScreen.menu-transitioning-out .menu-bottom-hud,
+    #menuScreen.menu-transitioning-in .menu-top-utility,
+    #menuScreen.menu-transitioning-in .menu-title-block,
+    #menuScreen.menu-transitioning-in .menu-bottom-hud { transform: none !important; opacity: 1 !important; transition: none !important; }
+    #menuScreen.menu-transitioning-out .menu-scene-svg,
+    #menuScreen.menu-transitioning-in .menu-scene-svg { transform: none !important; transition: none !important; }
+    /* Menu idle animations stop once the menu is leaving. */
+    #menuScreen.menu-transitioning-out .title-birdllion-pixel,
+    #menuScreen.menu-transitioning-out .menu-biome-subtitle,
+    #menuScreen.menu-transitioning-out .menu-descent-caption { animation: none !important; }
+    /* Dive screen enters with opacity only. */
+    #diveScreen.dive-entering { transform: none !important; }
+    /* Skip the full-screen veil flash; it repainted the whole viewport each screen change. */
+    #transitionVeil { display: none !important; }
+
+    /* ---- Tier celebration effects: transform/opacity only, so they run on the GPU and never trigger layout ---- */
+    #fxLayer { position: fixed; inset: 0; z-index: 62; pointer-events: none; overflow: hidden; contain: strict; }
+    .fx-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 34%, var(--c) 0%, transparent 62%); opacity: 0; animation: fxFlash 0.9s ease-out forwards; will-change: opacity; }
+    @keyframes fxFlash { 0% { opacity: 0; } 15% { opacity: 0.5; } 100% { opacity: 0; } }
+    .fx-ring { position: absolute; left: 50%; top: 34vh; width: 160px; height: 160px; margin: -80px 0 0 -80px; border: 4px solid var(--c); border-radius: 50%; opacity: 0; animation: fxRing 0.9s ease-out forwards; will-change: transform, opacity; }
+    @keyframes fxRing { 0% { transform: scale(0.2); opacity: 0.9; } 100% { transform: scale(4.5); opacity: 0; } }
+    .fx-p { position: absolute; left: 50%; top: 34vh; width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--c); animation: fxP 1.1s cubic-bezier(0.15, 0.7, 0.3, 1) forwards; will-change: transform, opacity; }
+    @keyframes fxP { 0% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; } 100% { transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--r)) scale(0.3); opacity: 0; } }
+    .fx-shake { animation: fxShake 0.5s linear; }
+    @keyframes fxShake { 0%, 100% { transform: translate3d(0, 0, 0); } 15% { transform: translate3d(-6px, 2px, 0); } 30% { transform: translate3d(5px, -3px, 0); } 45% { transform: translate3d(-4px, 1px, 0); } 60% { transform: translate3d(3px, -2px, 0); } 80% { transform: translate3d(-1px, 1px, 0); } }
+    #resultTierBadge.fx-pop { transform-origin: left center; animation: fxPop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
+    @keyframes fxPop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    body.reduced-motion #fxLayer { display: none; }
+
+    /* ---- LAG FIX PASS 3 ---- */
+    /* Off-screen index cards are skipped by layout and paint until scrolled near. */
+    .species-card { content-visibility: auto; contain-intrinsic-size: auto 64px; }
+    /* Panels re-layout independently of the rest of the page. */
+    .pixel-prompt-box, .expedition-panel { contain: layout style; }
   </style>
 </head>
 <body>
@@ -1525,6 +1559,7 @@
 
   <!-- Background World Column (Open Sky above treetops at 0m + Deep Strata) -->
   <div id="transitionVeil" aria-hidden="true"></div>
+  <div id="fxLayer" aria-hidden="true"></div>
   <div id="worldViewport" aria-hidden="true">
     <div id="forestCameraTrack" class="forest-camera-track">
       <!-- Open Sky Band Above Canopy (clearly visible at depth 0m) -->
@@ -2258,7 +2293,6 @@
                 placeholder="Name a bird species (e.g., Snowy Owl, Peregrine Falcon)..."
                 style="width:100%;padding:11px 13px;background:#0b1116;border:1.5px solid rgba(82,183,136,0.65);border-radius:8px;color:#eef5f9;font-size:15px;font-weight:600;outline:none;"
               />
-              <ul id="guessSuggest" class="guess-suggest hidden" aria-hidden="true"></ul>
               </div>
               <button id="submitDiveBtn" type="submit" class="canopy-btn btn-amber" style="padding:11px 20px;font-size:13px;">
                 SUBMIT
@@ -2529,11 +2563,10 @@
     const STORAGE_KEY = "birdllion_twilight_save_v1";
     const WINDOW_NAME_PREFIX = "BIRDLLION_TWILIGHT::";
     const COOKIE_KEY = "birdllion_twilight_cookie";
-    const HASH_PREFIX = "#birdllion_save=";
     const CATALOG_TARGET_COUNT = 10000;
-    const INDEX_PAGE_SIZE = 48;
+    const INDEX_PAGE_SIZE = 30;
     const PROMPT_SECONDS = 25;
-    const NAV_DEBOUNCE_MS = 90;
+    const NAV_DEBOUNCE_MS = 30;
 
     function escapeHtml(value) {
       return String(value ?? "")
@@ -3252,7 +3285,189 @@ Secretarybird|Sagittarius serpentarius|Sagittariidae|F|l|o|gwkO|P
 Lilac-breasted Roller|Coracias caudatus|Coraciidae|F|m|c|ulnk|P
 African Grey Parrot|Psittacus erithacus|Psittacidae|R|m|c|GGrk|P
 Great Hornbill|Buceros bicornis|Bucerotidae|R|l|c|kwky|I
-Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
+Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B
+Ross's Goose|Anser rossii|Anatidae|W|m|c|wwkr
+Emperor Goose|Anser canagicus|Anatidae|S|m|o|gwGi|cap=w
+Spectacled Eider|Somateria fischeri|Anatidae|S|m|o|wkwo|mask=n
+Steller's Eider|Polysticta stelleri|Anatidae|S|m|o|wkwG|cap=w
+Mottled Duck|Anas fulvigula|Anatidae|W|m|c|tcBy
+Muscovy Duck|Cairina moschata|Anatidae|W|l|m|kwkr
+Clark's Grebe|Aechmophorus clarkii|Podicipedidae|W|m|c|kwkO
+Least Grebe|Tachybaptus dominicus|Podicipedidae|W|t|o|GgGk
+Black-footed Albatross|Phoebastria nigripes|Diomedeidae|W|l|c|bbkY
+Short-tailed Albatross|Phoebastria albatrus|Diomedeidae|W|l|o|wwkp
+Manx Shearwater|Puffinus puffinus|Procellariidae|W|m|m|kwkG
+Cory's Shearwater|Calonectris diomedea|Procellariidae|W|l|c|bwBy
+Great Shearwater|Ardenna gravis|Procellariidae|W|m|c|bwGk|cap=k
+Leach's Storm-Petrel|Hydrobates leucorhous|Hydrobatidae|W|t|c|kkkk|forked
+Black-capped Petrel|Pterodroma hasitata|Procellariidae|W|m|o|kwkk|cap=k
+Red-billed Tropicbird|Phaethon aethereus|Phaethontidae|W|m|o|wwkr|forked
+Brandt's Cormorant|Urile penicillatus|Phalacrocoracidae|W|l|m|kkkG|throat=u
+Neotropic Cormorant|Nannopterum brasilianum|Phalacrocoracidae|W|m|m|kkkY
+Red-faced Cormorant|Urile urile|Phalacrocoracidae|W|l|c|kkkY|cap=r
+Masked Booby|Sula dactylatra|Sulidae|W|l|c|wwkY|mask=k
+Blue-footed Booby|Sula nebouxii|Sulidae|W|m|o|bwBG|T
+Red-footed Booby|Sula sula|Sulidae|W|m|c|wwkp
+Brown Noddy|Anous stolidus|Laridae|W|m|c|bbBk|cap=w
+Sooty Tern|Onychoprion fuscatus|Laridae|W|m|m|kwkk|forked
+Bridled Tern|Onychoprion anaethetus|Laridae|W|s|c|gwkk|forked
+Gull-billed Tern|Gelochelidon nilotica|Laridae|W|m|m|gwGk|cap=k
+Elegant Tern|Thalasseus elegans|Laridae|W|m|c|gwGo|crest;cap=k
+Sandwich Tern|Thalasseus sandvicensis|Laridae|W|m|m|gwGk|crest;cap=k
+Heermann's Gull|Larus heermanni|Laridae|W|m|c|GGkr
+Western Gull|Larus occidentalis|Laridae|W|l|m|GwkY
+Glaucous-winged Gull|Larus glaucescens|Laridae|W|l|m|gwGy
+Iceland Gull|Larus glaucoides|Laridae|S|m|c|gwGy
+Lesser Black-backed Gull|Larus fuscus|Laridae|W|l|m|GwkY
+Mew Gull|Larus canus|Laridae|W|m|m|gwGy
+Ross's Gull|Rhodostethia rosea|Laridae|S|s|o|gwGk
+Red-legged Kittiwake|Rissa brevirostris|Laridae|S|m|o|gwGy
+Long-billed Dowitcher|Limnodromus scolopaceus|Scolopacidae|W|m|m|bmBk
+Stilt Sandpiper|Calidris himantopus|Scolopacidae|W|s|c|bwBk
+Buff-breasted Sandpiper|Calidris subruficollis|Scolopacidae|F|s|c|tcBy
+Baird's Sandpiper|Calidris bairdii|Scolopacidae|W|s|m|btBk
+White-rumped Sandpiper|Calidris fuscicollis|Scolopacidae|W|s|c|gwGk
+Surfbird|Calidris virgata|Scolopacidae|W|s|c|GwkY
+Black Turnstone|Arenaria melanocephala|Scolopacidae|W|s|c|kwkk
+Wandering Tattler|Tringa incana|Scolopacidae|W|s|c|GgGk
+Bristle-thighed Curlew|Numenius tahitiensis|Scolopacidae|W|l|o|tcBk
+Mountain Plover|Anarhynchus montanus|Charadriidae|F|s|o|tcBk
+Wilson's Plover|Anarhynchus wilsonia|Charadriidae|W|s|m|tcGk|throat=k
+Northern Jacana|Jacana spinosa|Jacanidae|W|s|o|mkkY|cap=k
+Black Oystercatcher|Haematopus bachmani|Haematopodidae|W|m|c|kkkr
+Lesser Prairie-Chicken|Tympanuchus pallidicinctus|Phasianidae|F|m|o|tcBk
+Gunnison Sage-Grouse|Centrocercus minimus|Phasianidae|F|l|o|gkGk
+Sooty Grouse|Dendragapus fuliginosus|Phasianidae|S|l|c|GGGk
+Mountain Quail|Oreortyx pictus|Odontophoridae|S|s|c|gmGk|crest;throat=m
+Scaled Quail|Callipepla squamata|Odontophoridae|F|s|c|gtGk|crest
+Montezuma Quail|Cyrtonyx montezumae|Odontophoridae|F|s|o|BmGk|mask=w
+Chukar|Alectoris chukar|Phasianidae|F|m|m|gtGk|mask=k
+Gray Partridge|Perdix perdix|Phasianidae|F|m|m|gtGk
+Plain Chachalaca|Ortalis vetula|Cracidae|F|m|o|bGBk
+Red-billed Pigeon|Patagioenas flavirostris|Columbidae|F|m|o|iGsr
+Ruddy Ground Dove|Columbina talpacoti|Columbidae|F|t|o|mtBk
+White-tipped Dove|Leptotila verreauxi|Columbidae|F|m|c|tcBk
+Mangrove Cuckoo|Coccyzus minor|Cuculidae|W|m|o|tfBk
+Smooth-billed Ani|Crotophaga ani|Cuculidae|F|m|c|kkkk
+Lesser Nighthawk|Chordeiles acutipennis|Caprimulgidae|F|s|m|GgGk
+Buff-collared Nightjar|Antrostomus ridgwayi|Caprimulgidae|F|s|o|btBk
+Black Swift|Cypseloides niger|Apodidae|F|m|c|kkkk
+Lucifer Hummingbird|Calothorax lucifer|Trochilidae|F|t|o|nwnk|throat=p
+White-eared Hummingbird|Basilinna leucotis|Trochilidae|F|t|o|nwnr|cap=p;mask=k
+Berylline Hummingbird|Saucerottia beryllina|Trochilidae|F|t|o|nmnr
+Elegant Trogon|Trogon elegans|Trogonidae|F|m|o|nrwk|throat=w
+Golden-fronted Woodpecker|Melanerpes aurifrons|Picidae|F|m|c|tbkk|cap=o
+Red-naped Sapsucker|Sphyrapicus nuchalis|Picidae|S|m|c|kykk|cap=r;throat=r
+Short-tailed Hawk|Buteo brachyurus|Accipitridae|W|m|o|kwkk
+White-tailed Hawk|Geranoaetus albicaudatus|Accipitridae|F|l|o|gwGk
+Common Black Hawk|Buteogallus anthracinus|Accipitridae|W|l|c|kkkY
+Hook-billed Kite|Chondrohierax uncinatus|Accipitridae|R|m|o|gmGk|T
+Steller's Sea-Eagle|Haliaeetus pelagicus|Accipitridae|W|l|o|kwkY|P
+White-tailed Eagle|Haliaeetus albicilla|Accipitridae|W|l|c|btBy|P
+Ferruginous Pygmy-Owl|Glaucidium brasilianum|Strigidae|F|t|o|bwBy
+Whiskered Screech-Owl|Megascops trichopsis|Strigidae|F|s|o|gGGy|crest
+Altamira Oriole|Icterus gularis|Icteridae|F|m|o|oykk|throat=k
+Streak-backed Oriole|Icterus pustulatus|Icteridae|F|s|o|oykk
+Spot-breasted Oriole|Icterus pectoralis|Icteridae|F|m|c|oykk|throat=k
+Shiny Cowbird|Molothrus bonariensis|Icteridae|F|s|c|kkuk
+Bronzed Cowbird|Molothrus aeneus|Icteridae|F|s|m|kkuk
+Tricolored Blackbird|Agelaius tricolor|Icteridae|W|s|c|kkrk|bar=w
+Flame-colored Tanager|Piranga bidentata|Cardinalidae|F|s|o|rrkk|bar=w
+Hepatic Tanager|Piranga flava|Cardinalidae|F|s|m|rrrG
+Varied Bunting|Passerina versicolor|Cardinalidae|F|t|c|pukG
+Rose-throated Becard|Pachyramphus aglaiae|Tyrannidae|F|s|o|gGkk|throat=i
+Thick-billed Kingbird|Tyrannus crassirostris|Tyrannidae|F|m|o|gyGk
+Tropical Kingbird|Tyrannus melancholicus|Tyrannidae|F|m|m|gyGk
+Gray Kingbird|Tyrannus dominicensis|Tyrannidae|W|m|m|GwGk
+Couch's Kingbird|Tyrannus couchii|Tyrannidae|F|m|c|gyGk
+Buff-breasted Flycatcher|Empidonax fulvifrons|Tyrannidae|F|t|o|tfGk
+Dusky-capped Flycatcher|Myiarchus tuberculifer|Tyrannidae|F|s|c|vyGk
+Brown-crested Flycatcher|Myiarchus tyrannulus|Tyrannidae|F|m|m|vyGk|crest
+Pacific-slope Flycatcher|Empidonax difficilis|Tyrannidae|F|t|m|vyGk
+Hammond's Flycatcher|Empidonax hammondii|Tyrannidae|S|t|m|vgGk
+Gray Flycatcher|Empidonax wrightii|Tyrannidae|F|t|m|gwGk
+Dusky Flycatcher|Empidonax oberholseri|Tyrannidae|S|t|m|vgGk
+Alder Flycatcher|Empidonax alnorum|Tyrannidae|W|t|m|vcGk
+Hutton's Vireo|Vireo huttoni|Vireonidae|F|t|m|vgvG
+Cassin's Vireo|Vireo cassinii|Vireonidae|S|s|m|vwvG|cap=s
+Plumbeous Vireo|Vireo plumbeus|Vireonidae|S|s|m|gwGG
+Gray Vireo|Vireo vicinior|Vireonidae|F|s|c|gwGG
+Black-whiskered Vireo|Vireo altiloquus|Vireonidae|W|s|c|vwvG|mask=k
+Pacific Wren|Troglodytes pacificus|Troglodytidae|S|t|m|bgBk
+Long-billed Thrasher|Toxostoma longirostre|Mimidae|F|m|c|mcBk
+Bendire's Thrasher|Toxostoma bendirei|Mimidae|F|m|o|gtGk
+Crissal Thrasher|Toxostoma crissale|Mimidae|F|m|o|gtGk
+Le Conte's Thrasher|Toxostoma lecontei|Mimidae|F|m|o|ttBk
+Bahama Mockingbird|Mimus gundlachii|Mimidae|W|m|o|bwBk
+Rufous-backed Robin|Turdus rufopalliatus|Turdidae|F|m|o|mfGy
+Clay-colored Thrush|Turdus grayi|Turdidae|F|m|c|tcBy
+Aztec Thrush|Ridgwayia pinicola|Turdidae|F|m|o|kwkk
+Northern Wheatear|Oenanthe oenanthe|Muscicapidae|S|s|c|gcGk|mask=k
+Bluethroat|Luscinia svecica|Muscicapidae|S|s|o|bwBk|throat=u
+Olive Warbler|Peucedramus taeniatus|Peucedramidae|S|s|o|gwkk|cap=f
+Lucy's Warbler|Leiothlypis luciae|Parulidae|F|t|c|gwGk|cap=m
+Virginia's Warbler|Leiothlypis virginiae|Parulidae|F|t|c|gwGk|cap=G
+Colima Warbler|Leiothlypis crissalis|Parulidae|S|s|o|bGBk
+Swainson's Warbler|Limnothlypis swainsonii|Parulidae|W|s|o|btBk
+Grace's Warbler|Setophaga graciae|Parulidae|S|s|c|gwkk|throat=y
+Red-faced Warbler|Cardellina rubrifrons|Parulidae|S|s|o|gwkk|throat=r
+Golden-cheeked Warbler|Setophaga chrysoparia|Parulidae|S|s|o|kwkk|cap=y
+Brewer's Sparrow|Spizella breweri|Passerellidae|F|t|m|tgbG
+Clay-colored Sparrow|Spizella pallida|Passerellidae|F|t|m|tgbG|cap=b
+Black-chinned Sparrow|Spizella atrogularis|Passerellidae|F|s|c|gGGk|throat=k
+Harris's Sparrow|Zonotrichia querula|Passerellidae|F|m|c|tcBk|cap=k;throat=k
+Baird's Sparrow|Centronyx bairdii|Passerellidae|F|s|o|tcBG
+Cassin's Sparrow|Peucaea cassinii|Passerellidae|F|s|c|gtGG
+Bachman's Sparrow|Peucaea aestivalis|Passerellidae|S|s|o|btGG
+Bell's Sparrow|Artemisiospiza belli|Passerellidae|F|s|c|gwGk|throat=k
+Nelson's Sparrow|Ammospiza nelsoni|Passerellidae|W|s|c|tfBG|mask=o
+Rufous-winged Sparrow|Peucaea carpalis|Passerellidae|F|s|o|gwBG|cap=m
+Five-striped Sparrow|Amphispiza quinquestriata|Passerellidae|F|s|o|gwGk|throat=w
+Abert's Towhee|Melozone aberti|Passerellidae|F|m|c|tcBk|mask=k
+Canyon Towhee|Melozone fusca|Passerellidae|F|m|m|btBG
+Black Rosy-Finch|Leucosticte atrata|Fringillidae|S|s|o|kiGy
+Brown-capped Rosy-Finch|Leucosticte australis|Fringillidae|S|s|o|bibY
+Lawrence's Goldfinch|Spinus lawrencei|Fringillidae|F|t|c|gyky|mask=k
+Island Scrub-Jay|Aphelocoma insularis|Corvidae|F|m|o|uguk
+Brown Jay|Psilorhinus morio|Corvidae|F|m|o|bwBk
+Tamaulipas Crow|Corvus imparatus|Corvidae|F|m|o|kkkk
+Smith's Longspur|Calcarius pictus|Calcariidae|S|s|o|tfBk|mask=k
+McCown's Longspur|Rhynchophanes mccownii|Calcariidae|F|s|c|tgBk
+Yellow Wagtail|Motacilla tschutschensis|Motacillidae|S|s|c|vyGk
+Red-throated Pipit|Anthus cervinus|Motacillidae|S|s|o|btBk|throat=r
+Sprague's Pipit|Anthus spragueii|Motacillidae|F|s|o|tcBk
+Thick-billed Parrot|Rhynchopsitta pachyrhyncha|Psittacidae|S|m|o|nnGk|cap=r
+Green Parakeet|Psittacara holochlorus|Psittacidae|R|m|o|nnGk|T
+Red-crowned Parrot|Amazona viridigenalis|Psittacidae|R|m|c|nnGy|cap=r
+Nanday Parakeet|Aratinga nenday|Psittacidae|R|m|m|nuGk|cap=k
+Mitred Parakeet|Psittacara mitratus|Psittacidae|R|m|c|nnGk|cap=r
+Rose-ringed Parakeet|Psittacula krameri|Psittaculidae|F|m|m|nnGr|throat=k;I
+Rosy-faced Lovebird|Agapornis roseicollis|Psittaculidae|F|t|f|nvur|cap=i;throat=i;P
+Fischer's Lovebird|Agapornis fischeri|Psittaculidae|F|t|m|nvnr|cap=o;P
+Yellow-collared Lovebird|Agapornis personatus|Psittaculidae|F|t|m|nvnr|cap=k;throat=y;P
+Black-cheeked Lovebird|Agapornis nigrigenis|Psittaculidae|F|t|c|nvnr|cap=b;mask=k;P
+Lilian's Lovebird|Agapornis lilianae|Psittaculidae|F|t|c|nvnr|cap=o;P
+Grey-headed Lovebird|Agapornis canus|Psittaculidae|F|t|c|nvnG|cap=g;throat=g;P
+Red-headed Lovebird|Agapornis pullarius|Psittaculidae|R|t|c|nvnr|cap=r;mask=r;P
+Black-collared Lovebird|Agapornis swindernianus|Psittaculidae|R|t|o|nvnk|throat=k;P
+Black-winged Lovebird|Agapornis taranta|Psittaculidae|S|t|o|nvkr|cap=r;P
+Black Stork|Ciconia nigra|Ciconiidae|W|l|c|kwkr|P
+Marabou Stork|Leptoptilos crumenifer|Ciconiidae|W|l|c|GwGg|cap=#f9a8d4;P
+Saddle-billed Stork|Ephippiorhynchus senegalensis|Ciconiidae|W|l|o|wkkr|cap=k;P
+Yellow-billed Stork|Mycteria ibis|Ciconiidae|W|l|m|wwky|P
+Painted Stork|Mycteria leucocephala|Ciconiidae|W|l|c|wwkY|cap=#fb923c;I
+Milky Stork|Mycteria cinerea|Ciconiidae|W|l|o|wwky|I
+Asian Openbill|Anastomus oscitans|Ciconiidae|W|m|m|wwkG|I
+African Openbill|Anastomus lamelligerus|Ciconiidae|W|m|c|kkkG|P
+Woolly-necked Stork|Ciconia episcopus|Ciconiidae|W|l|c|kwkG|cap=k;I
+Abdim's Stork|Ciconia abdimii|Ciconiidae|W|m|c|kwkG|P
+Oriental Stork|Ciconia boyciana|Ciconiidae|W|l|o|wwkk|I
+Maguari Stork|Ciconia maguari|Ciconiidae|W|l|c|wwkG|T
+Jabiru|Jabiru mycteria|Ciconiidae|W|l|o|wwwk|throat=r;T
+Black-necked Stork|Ephippiorhynchus asiaticus|Ciconiidae|W|l|c|wkkk|I
+Storm's Stork|Ciconia stormi|Ciconiidae|W|l|o|kwkr|I
+Lesser Adjutant|Leptoptilos javanicus|Ciconiidae|W|l|c|kwkG|I
+Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
     (() => {
       const HB = { R: "Rainforest", S: "Snowy Pine", W: "Wetland & Coast", F: "Woodland & Sky" };
       const RG = { N: "Nearctic", P: "Palearctic", B: "Boreal & Arctic", T: "Neotropics", I: "Indo-Pacific" };
@@ -3273,12 +3488,12 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
         Ardeidae: "wading,beak", Ciconiidae: "wading,beak", Gruidae: "wading,beak", Threskiornithidae: "wading,beak", Aramidae: "wading,beak",
         Accipitridae: "raptor,talons,hooked,sky", Falconidae: "falcon,raptor,talons,hooked", Cathartidae: "raptor,hooked,sky", Sagittariidae: "raptor,ground",
         Strigidae: "owl,nocturnal,talons", Picidae: "woodpecker,beak,foraging", Alcedinidae: "beak,foraging", Psittacidae: "parrot,plumage", Cacatuidae: "parrot,white",
-        Strigopidae: "parrot,ground"
+        Strigopidae: "parrot,ground", Psittaculidae: "parrot,plumage", Phaethontidae: "seabird,coastal", Jacanidae: "wading,beak", Cracidae: "ground", Trogonidae: "plumage,perched,woodland"
       };
       Object.assign(window.__FA_EXTRA, {
         Rallidae: "wader", Aramidae: "heron", Ciconiidae: "heron", Haematopodidae: "wader", Rynchopidae: "gull", Stercorariidae: "gull", Procellariidae: "gull", Hydrobatidae: "gull",
         Diomedeidae: "gull", Phalacrocoracidae: "duck", Anhingidae: "duck", Fregatidae: "gull", Podicipedidae: "duck", Cuculidae: "dove", Caprimulgidae: "swallow",
-        Odontophoridae: "game", Sagittariidae: "raptor", Meropidae: "kingfisher", Coraciidae: "kingfisher"
+        Odontophoridae: "game", Sagittariidae: "raptor", Meropidae: "kingfisher", Coraciidae: "kingfisher", Cracidae: "game", Phaethontidae: "gull", Jacanidae: "wader"
       });
       const col = (v) => (v && v.length === 1 && CK[v]) ? CK[v] : v;
       NA_BIRD_ROWS.forEach((r) => {
@@ -3521,6 +3736,8 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
 
 
     PROMPT_BANK.push(
+      { id: "p-lovebird", difficulty: 2, prompt: "Name a lovebird.", match: (sp) => /Lovebird/.test(sp.name) },
+      { id: "p-stork", difficulty: 2, prompt: "Name a stork.", match: (sp) => sp.family === "Ciconiidae" },
       { id: "p-warbler", difficulty: 2, prompt: "Name a New World warbler.", match: (sp) => sp.family === "Parulidae" || /Warbler|Redstart|Yellowthroat|Waterthrush|Ovenbird/.test(sp.name) },
       { id: "p-sparrow", difficulty: 1, prompt: "Name a sparrow, towhee, or junco.", match: (sp) => sp.family === "Passerellidae" || /Sparrow|Towhee|Junco/.test(sp.name) },
       { id: "p-duck", difficulty: 1, prompt: "Name a duck, goose, or swan.", match: (sp) => sp.family === "Anatidae" },
@@ -3757,10 +3974,6 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
       }
     }
 
-    function readHashCode() { return null; }
-
-    function writeHashCode(code) { return false; }
-
     function loadSaveState() {
       const diag = { localStorage: false, sessionStorage: false, windowName: false, cookieOrHash: false };
 
@@ -3794,11 +4007,6 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
           diag.cookieOrHash = true;
           return { state: decodeSaveCodeBDL1(cVal), diag };
         }
-        const hVal = readHashCode();
-        if (hVal) {
-          diag.cookieOrHash = true;
-          return { state: decodeSaveCodeBDL1(hVal), diag };
-        }
       } catch (_) {}
 
       return { state: getDefaultSaveState(), diag };
@@ -3829,8 +4037,7 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
       } catch (_) {}
 
       const cOk = writeCookie(COOKIE_KEY, code);
-      const hOk = writeHashCode(code);
-      diag.cookieOrHash = Boolean(cOk || hOk);
+      diag.cookieOrHash = Boolean(cOk);
       lastPersistJson = json;
       lastPersistDiag = diag;
       return diag;
@@ -3931,7 +4138,7 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
         fx.gain.value = 0.55;
         bus.connect(fx);
         // generated reverb tail
-        const len = Math.floor(ctx.sampleRate * 2.8);
+        const len = Math.floor(ctx.sampleRate * 1.4);
         const ir = ctx.createBuffer(2, len, ctx.sampleRate);
         for (let c = 0; c < 2; c++) {
           const d = ir.getChannelData(c);
@@ -4034,6 +4241,7 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
       }
 
       bgmTick() {
+        if (document.hidden) return;
         if (!this.bgmEnabled || this.bgmVolume <= 0.005) return;
         const ctx = this.ensureCtx();
         if (!ctx || ctx.state !== "running") { this.nextTime = 0; return; }
@@ -4328,7 +4536,6 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
       const targetId = allowed.includes(screenId) ? screenId : "menuScreen";
       runtime.activeScreen = targetId;
       document.body.dataset.screen = targetId;
-      closeSuggest();
 
       if (runtime.screenTransitionTimer) {
         clearTimeout(runtime.screenTransitionTimer);
@@ -4480,7 +4687,6 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
     }
 
     function handlePromptTimeout() {
-      closeSuggest();
       stopTimer();
       if (runtime.activeScreen !== "diveScreen" || runtime.isPromptResolved || runtime.isAnimatingDive) return;
       runtime.isTimedOut = true;
@@ -4539,7 +4745,7 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
       if (!layer) return;
       layer.innerHTML = "";
       const isSnow = document.body.classList.contains("biome-snow");
-      const count = isSnow ? 12 : 10;
+      const count = 6;
 
       for (let i = 0; i < count; i++) {
         const mote = document.createElement("span");
@@ -4604,13 +4810,15 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
       svg.appendChild(g);
     }
 
+    function setText(el, v) { if (el.textContent !== v) el.textContent = v; }
+
     function renderTelemetryStrip() {
       const el = document.getElementById("telemetryStatusLine");
       if (!el) return;
       const d = lastStorageDiag || {};
       const ch = [d.localStorage, d.sessionStorage, d.windowName, d.cookieOrHash].filter(Boolean).length;
       const t = runtime.activeScreen === "diveScreen" ? runtime.timeLeftSec : PROMPT_SECONDS;
-      el.textContent = `TIMER: ${t}s \u2022 STREAK: ${appState.dailyStreak || 0}d \u2022 CHANNELS: ${ch}/4`;
+      setText(el, `TIMER: ${t}s \u2022 STREAK: ${appState.dailyStreak || 0}d \u2022 CHANNELS: ${ch}/4`);
     }
 
     function renderWorldAndHud() {
@@ -4619,10 +4827,10 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
       if (spriteBox && spriteBox._k !== equipped.id) { spriteBox.innerHTML = renderPixelBirdSvg(equipped, 88, true); spriteBox._k = equipped.id; }
 
       const depthVal = document.getElementById("hudDepthValue");
-      if (depthVal) depthVal.textContent = `${runtime.depthMeters}m`;
+      if (depthVal) setText(depthVal, `${runtime.depthMeters}m`);
 
       const scoreVal = document.getElementById("hudScoreValue");
-      if (scoreVal) scoreVal.textContent = `${runtime.runScore}`;
+      if (scoreVal) setText(scoreVal, `${runtime.runScore}`);
 
       const modeName = document.getElementById("hudModeName");
       if (modeName) {
@@ -4650,11 +4858,11 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
       if (stratumLine) {
         const flyerTag = equipped.id === STARTER_WRENLING.id ? "WRENLING STARTER" : equipped.name.toUpperCase();
         const extra = bonus.length > 0 ? ` \u2022 ${bonus.join(" + ")}` : "";
-        stratumLine.textContent = `${stratum.label}${extra} \u2022 ${flyerTag}`;
+        setText(stratumLine, `${stratum.label}${extra} \u2022 ${flyerTag}`);
       }
 
       const seedLine = document.getElementById("seedLine");
-      if (seedLine) seedLine.textContent = `SEED: ${runtime.seed}`;
+      if (seedLine) setText(seedLine, `SEED: ${runtime.seed}`);
 
       renderTelemetryStrip();
 
@@ -4963,6 +5171,7 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
           right.style.display = "flex";
           right.style.alignItems = "center";
           right.style.gap = "8px";
+          right.style.flex = "none";
 
           const spr = document.createElement("div");
           spr.style.cssText = "width:40px;height:40px;flex:none;" + (isDisc ? "" : "filter:brightness(0.25) contrast(1.25);");
@@ -4973,9 +5182,12 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = isEq ? "canopy-btn btn-amber" : "canopy-btn btn-canopy";
-            btn.style.padding = "5px 8px";
-            btn.style.fontSize = "11px";
-            btn.textContent = isEq ? "EQUIPPED" : "EQUIP";
+            btn.style.cssText = "width:34px;height:34px;padding:0;flex:none;";
+            btn.title = isEq ? "Equipped" : "Equip this bird";
+            btn.setAttribute("aria-label", btn.title);
+            btn.innerHTML = isEq
+              ? '<svg width="18" height="18" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="0" y="4" width="2" height="1"/><rect x="1" y="5" width="2" height="1"/><rect x="2" y="6" width="2" height="1"/><rect x="3" y="5" width="2" height="1"/><rect x="4" y="4" width="2" height="1"/><rect x="5" y="3" width="2" height="1"/><rect x="6" y="2" width="2" height="1"/></svg>'
+              : '<svg width="18" height="18" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="3" y="0" width="2" height="1"/><rect x="2" y="1" width="4" height="1"/><rect x="1" y="2" width="6" height="1"/><rect x="3" y="3" width="2" height="5"/></svg>';
             if (!isEq) {
               btn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
@@ -5019,7 +5231,6 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
 
     // Start Dive ('daily' | 'snow' | 'infinite') with open sky visible at depth 0m
     function startDive(mode) {
-      closeSuggest();
       const chosen = mode === "snow" ? "snow" : mode === "infinite" ? "infinite" : "daily";
       const today = getTodaySeed();
 
@@ -5068,7 +5279,7 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
       if (input) {
         input.value = "";
         input.disabled = false;
-        window.setTimeout(() => input.focus(), 60);
+        window.setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (_) {} }, 900);
       }
     }
 
@@ -5084,15 +5295,14 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
     }
 
     function commitValidDive(species) {
-      closeSuggest();
       stopTimer();
       runtime.isAnimatingDive = true;
       runtime.isPromptResolved = false;
       runtime.isTimedOut = false;
 
-      document.body.classList.add("world-moving");
-      clearTimeout(window.__wmT);
-      window.__wmT = window.setTimeout(() => document.body.classList.remove("world-moving"), 2300);
+      
+      
+      
 
       const tier = evaluateTier(species);
       const meters = tier.meters;
@@ -5167,7 +5377,41 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
         }
 
         renderAll();
+        playTierFx(tier);
       }, 900);
+    }
+
+
+    let fxToken = 0;
+    function playTierFx(tier) {
+      if (document.body.classList.contains("reduced-motion")) return;
+      const big = tier.id === "ONE_IN_A_BIRDLLION";
+      if (!big && tier.id !== "CANOPY_DEEP_CUT") return;
+      const layer = document.getElementById("fxLayer");
+      if (!layer) return;
+      const frag = document.createDocumentFragment();
+      const mk = (cls, style) => { const d = document.createElement("div"); d.className = cls; d.style.cssText = style; frag.appendChild(d); };
+      mk("fx-flash", "--c:" + tier.color);
+      mk("fx-ring", "--c:" + tier.color);
+      if (big) mk("fx-ring", "--c:#ffffff;animation-delay:.18s");
+      const n = big ? 26 : 12;
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const dist = 120 + Math.random() * (big ? 340 : 220);
+        mk("fx-p", `--c:${i % 3 === 0 ? "#ffffff" : tier.color};--dx:${Math.round(Math.cos(a) * dist)}px;--dy:${Math.round(Math.sin(a) * dist - 40)}px;--r:${Math.round(Math.random() * 360)}deg;animation-delay:${(Math.random() * 0.12).toFixed(2)}s`);
+      }
+      const token = ++fxToken;
+      layer.replaceChildren(frag);
+      window.setTimeout(() => { if (token === fxToken) layer.replaceChildren(); }, 1700);
+      const badge = document.getElementById("resultTierBadge");
+      if (badge) {
+        badge.classList.remove("fx-pop"); void badge.offsetWidth; badge.classList.add("fx-pop");
+        badge.style.textShadow = big ? `0 0 12px ${tier.color}` : "";
+      }
+      if (big) {
+        const box = document.querySelector(".pixel-prompt-box");
+        if (box) { box.classList.remove("fx-shake"); void box.offsetWidth; box.classList.add("fx-shake"); }
+      }
     }
 
     function handleGuessSubmit(event) {
@@ -5236,7 +5480,6 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
     }
 
     function advancePrompt() {
-      closeSuggest();
       stopTimer();
       if (runtime.activeScreen !== "diveScreen" || runtime.isAnimatingDive) return;
 
@@ -5527,102 +5770,6 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
     }
 
 
-    // ---------------- Typeahead for the guess box ----------------
-    const suggestUi = { items: [], active: -1, raf: 0 };
-
-    function closeSuggest() {
-      const list = document.getElementById("guessSuggest");
-      const input = document.getElementById("guessInput");
-      suggestUi.items = [];
-      suggestUi.active = -1;
-      if (list) { list.classList.add("hidden"); list.textContent = ""; }
-      if (input) { input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); }
-    }
-
-    function setSuggestActive(idx) {
-      const list = document.getElementById("guessSuggest");
-      const input = document.getElementById("guessInput");
-      if (!list || !input || suggestUi.items.length === 0) return;
-      const n = suggestUi.items.length;
-      suggestUi.active = ((idx % n) + n) % n;
-      const opts = list.children;
-      for (let i = 0; i < opts.length; i++) opts[i].setAttribute("aria-selected", i === suggestUi.active ? "true" : "false");
-      input.setAttribute("aria-activedescendant", "guessOpt-" + suggestUi.active);
-      opts[suggestUi.active].scrollIntoView({ block: "nearest" });
-    }
-
-    function updateSuggest() {
-      suggestUi.raf = 0;
-      const list = document.getElementById("guessSuggest");
-      const input = document.getElementById("guessInput");
-      if (!list || !input) return;
-      if (runtime.activeScreen !== "diveScreen" || input.disabled || runtime.isAnimatingDive || runtime.isPromptResolved || runtime.isTimedOut) {
-        closeSuggest();
-        return;
-      }
-      const items = suggestSpecies(input.value, 6, runtime.usedSpeciesIds);
-      if (items.length === 0) { closeSuggest(); return; }
-      suggestUi.items = items;
-      suggestUi.active = -1;
-      const frag = document.createDocumentFragment();
-      items.forEach((sp, i) => {
-        const li = document.createElement("li");
-        li.id = "guessOpt-" + i;
-        li.className = "guess-opt";
-        li.setAttribute("role", "option");
-        li.setAttribute("aria-selected", "false");
-        li.dataset.i = String(i);
-        li.textContent = sp.name;
-        frag.appendChild(li);
-      });
-      const wasOpen = !list.classList.contains("hidden");
-      list.replaceChildren(frag);
-      list.classList.remove("hidden");
-      input.setAttribute("aria-expanded", "true");
-      if (wasOpen) return;
-      // Open upward when the on-screen keyboard / viewport leaves no room below.
-      const vv = window.visualViewport;
-      const bottomEdge = vv ? vv.offsetTop + vv.height : window.innerHeight;
-      const rect = input.getBoundingClientRect();
-      list.classList.toggle("up", bottomEdge - rect.bottom < 240 && rect.top > 240);
-    }
-
-    function pickSuggestion(i) {
-      const input = document.getElementById("guessInput");
-      const sp = suggestUi.items[i];
-      if (!input || !sp) return;
-      input.value = sp.name;
-      closeSuggest();
-      handleGuessSubmit();
-      if (!input.disabled) input.focus();
-    }
-
-    function bindTypeahead() {
-      return; // suggestions while typing are disabled
-      const input = document.getElementById("guessInput");
-      const list = document.getElementById("guessSuggest");
-      if (!input || !list) return;
-      const schedule = () => { if (!suggestUi.raf) suggestUi.raf = requestAnimationFrame(updateSuggest); };
-      input.addEventListener("input", schedule);
-      input.addEventListener("focus", schedule);
-      input.addEventListener("blur", () => window.setTimeout(closeSuggest, 120));
-      input.addEventListener("keydown", (e) => {
-        const open = suggestUi.items.length > 0;
-        if (e.key === "ArrowDown" && open) { e.preventDefault(); setSuggestActive(suggestUi.active + 1); }
-        else if (e.key === "ArrowUp" && open) { e.preventDefault(); setSuggestActive(suggestUi.active < 0 ? -1 : suggestUi.active - 1); }
-        else if (e.key === "Enter" && open && suggestUi.active >= 0) { e.preventDefault(); pickSuggestion(suggestUi.active); }
-        else if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); closeSuggest(); }
-      });
-      // pointerdown must not steal focus from the input (keeps the mobile keyboard up)
-      list.addEventListener("pointerdown", (e) => e.preventDefault());
-      list.addEventListener("click", (e) => {
-        const li = e.target instanceof Element ? e.target.closest(".guess-opt") : null;
-        if (li) pickSuggestion(Number(li.dataset.i));
-      });
-      const form = document.getElementById("guessForm");
-      if (form) form.addEventListener("submit", closeSuggest);
-    }
-
     function bindAllEvents() {
       document.addEventListener("click", (event) => {
         const target = event.target instanceof Element ? event.target : null;
@@ -5637,7 +5784,6 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
 
       const guessForm = document.getElementById("guessForm");
       if (guessForm) guessForm.addEventListener("submit", handleGuessSubmit);
-      bindTypeahead();
 
       const bgmCb = document.getElementById("optBgmCheckbox");
       if (bgmCb) bgmCb.addEventListener("change", () => {
@@ -5693,6 +5839,12 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
         }
       });
 
+      document.addEventListener("visibilitychange", () => {
+        const c = audio.ctx;
+        if (!c) return;
+        if (document.hidden) c.suspend().catch(() => {});
+        else c.resume().catch(() => {});
+      });
       const flushAll = () => { try { persistSaveState(appState); } catch (_) {} saveRun(); };
       window.addEventListener("beforeunload", flushAll);
       window.addEventListener("pagehide", flushAll);
@@ -5780,6 +5932,8 @@ Wandering Albatross|Diomedea exulans|Diomedeidae|W|l|o|wwkp|B`.split("\n");
 
     function initApp() {
       document.querySelectorAll(".cat-n").forEach((el) => { el.textContent = String(BIRD_CATALOG.length); });
+      const allOpt = document.querySelector("#screenIndexStatusFilter option[value=ALL]");
+      if (allOpt) allOpt.textContent = `All Species (${BIRD_CATALOG.length})`;
       renderAmbientMotes();
       lastStorageDiag = persistSaveState(appState);
       applyPreferences();
