@@ -1537,6 +1537,32 @@
     .fx-p { position: absolute; left: 50%; top: 34vh; width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--c); animation: fxP 1.1s cubic-bezier(0.15, 0.7, 0.3, 1) forwards; will-change: transform, opacity; }
     @keyframes fxP { 0% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; } 100% { transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--r)) scale(0.3); opacity: 0; } }
     .fx-shake { animation: fxShake 0.5s linear; }
+    /* ---- Lives (Infinite Dive): pixel hearts with a crack-and-shatter loss effect ---- */
+    .life-row { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
+    .life-heart { position: relative; display: inline-block; width: 22px; height: 19px; }
+    .life-heart svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; shape-rendering: crispEdges; }
+    .life-heart .half { position: absolute; inset: 0; }
+    .life-heart .half-l { clip-path: polygon(0 0, 44% 0, 44% 21%, 56% 35%, 44% 50%, 56% 64%, 44% 78%, 44% 100%, 0 100%); }
+    .life-heart .half-r { clip-path: polygon(44% 0, 100% 0, 100% 100%, 44% 100%, 44% 78%, 56% 64%, 44% 50%, 56% 35%, 44% 21%); }
+    .life-heart.breaking .crack { animation: heartCrack 0.9s steps(1, end) forwards; }
+    .life-heart .crack { opacity: 0; }
+    .life-heart.breaking .half { animation: heartShake 0.9s steps(9, end) forwards; }
+    .life-heart.breaking .half-l { --hx: -11px; --hr: -38deg; }
+    .life-heart.breaking .half-r { --hx: 11px; --hr: 38deg; }
+    .life-heart .shard { position: absolute; left: 9px; top: 8px; width: 3px; height: 3px; background: #e11d48; opacity: 0; pointer-events: none; }
+    .life-heart.breaking .shard { animation: heartShard 0.85s steps(8, end) 0.25s forwards; }
+    @keyframes heartCrack { 0% { opacity: 1; } 32% { opacity: 0; } 100% { opacity: 0; } }
+    @keyframes heartShake {
+      0% { transform: translate(0, 0); } 6% { transform: translate(-2px, 1px); } 12% { transform: translate(2px, -1px); }
+      18% { transform: translate(-2px, 0); } 24% { transform: translate(2px, 1px); } 30% { transform: translate(0, 0); }
+      45% { transform: translate(calc(var(--hx) * 0.4), 4px) rotate(calc(var(--hr) * 0.3)); opacity: 1; }
+      100% { transform: translate(var(--hx), 26px) rotate(var(--hr)); opacity: 0; }
+    }
+    @keyframes heartShard { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+    #lifeFlash { position: fixed; inset: 0; z-index: 9999; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(225,29,72,0) 35%, rgba(225,29,72,0.5) 100%); }
+    #lifeFlash.show { animation: lifeFlash 0.8s ease-out; }
+    @keyframes lifeFlash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+    body.reduced-motion .life-heart.breaking .half, body.reduced-motion .life-heart.breaking .crack, body.reduced-motion .life-heart.breaking .shard, body.reduced-motion #lifeFlash.show { animation: none; }
     @keyframes fxShake { 0%, 100% { transform: translate3d(0, 0, 0); } 15% { transform: translate3d(-6px, 2px, 0); } 30% { transform: translate3d(5px, -3px, 0); } 45% { transform: translate3d(-4px, 1px, 0); } 60% { transform: translate3d(3px, -2px, 0); } 80% { transform: translate3d(-1px, 1px, 0); } }
     #resultTierBadge.fx-pop { transform-origin: left center; animation: fxPop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
     @keyframes fxPop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
@@ -1648,7 +1674,21 @@
         radial-gradient(circle, rgba(158, 232, 255, 0.8) 0 3px, transparent 4px),
         linear-gradient(180deg, transparent 55%, rgba(158, 232, 255, 0.22) 100%);
     }
-  </style>
+  
+    /* ---- INDEX OVERLAY: floats over the untouched main menu. Opacity-only fade, no transforms, no blur. ---- */
+    @keyframes indexFade { from { opacity: 0; } to { opacity: 1; } }
+    body.index-overlay #indexScreen {
+      display: flex !important; position: fixed; inset: 0; z-index: 40;
+      overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+      background: rgba(5, 10, 14, 0.78);
+      animation: indexFade 0.18s ease-out both !important;
+    }
+    body.index-overlay #indexScreen > .expedition-panel { margin: 0 auto; flex: none; }
+    /* Freeze the menu's idle animations behind the overlay so the GPU only has the index to draw. */
+    body.index-overlay #menuScreen *, body.index-overlay #menuScreen *::before, body.index-overlay #menuScreen *::after { animation-play-state: paused !important; }
+    body.index-overlay #menuScreen { pointer-events: none; }
+    body.reduced-motion.index-overlay #indexScreen { animation: none !important; }
+</style>
 </head>
 <body>
   <!-- Discovery Toast -->
@@ -1787,6 +1827,9 @@
             <div class="hud-chip">
               <span id="hudModeName" class="mono-val" style="color:#78b4d8;">DAILY DIVE</span> &bull;
               <span id="hudPromptProgress" class="mono-val">1 / 7</span>
+            </div>
+            <div id="hudLivesChip" class="hud-chip hidden" aria-label="Lives">
+              <span id="hudLives" class="life-row"></span>
             </div>
             <div class="hud-chip">
               SCORE <span id="hudScoreValue" class="mono-val" style="color:#f2be54;">0</span>
@@ -2579,7 +2622,7 @@
     const WINDOW_NAME_PREFIX = "BIRDLLION_TWILIGHT::";
     const COOKIE_KEY = "birdllion_twilight_cookie";
     const CATALOG_TARGET_COUNT = 10000;
-    const INDEX_PAGE_SIZE = 30;
+    const INDEX_PAGE_SIZE = 36;
     const PROMPT_SECONDS = 25;
     const NAV_DEBOUNCE_MS = 30;
 
@@ -2777,7 +2820,7 @@
       { id: "northern-cardinal", name: "Northern Cardinal", scientific: "Cardinalis cardinalis", family: "Cardinalidae", habitat: "Woodland & Sky", region: "Nearctic", size: "Small", tier: "Flockling", tags: ["woodland", "songbird", "plumage", "perched", "foraging"], palette: { body: "#dc2626", belly: "#ef4444", wing: "#991b1b", beak: "#fb923c" } },
       { id: "bald-eagle", name: "Bald Eagle", scientific: "Haliaeetus leucocephalus", family: "Accipitridae", habitat: "Wetland & Coast", region: "Nearctic", size: "Large", tier: "Murmuration", tags: ["eagle", "raptor", "talons", "hooked", "coastal", "wetland", "sky", "foraging"], palette: { body: "#451a03", belly: "#78350f", wing: "#290e02", beak: "#facc15" } },
       { id: "golden-eagle", name: "Golden Eagle", scientific: "Aquila chrysaetos", family: "Accipitridae", habitat: "Woodland & Sky", region: "Palearctic", size: "Large", tier: "Canopy Deep Cut", tags: ["eagle", "raptor", "talons", "hooked", "sky", "aerial", "foraging"], palette: { body: "#78350f", belly: "#92400e", wing: "#451a03", beak: "#fbbf24" } },
-      { id: "great-horned-owl", name: "Great Horned Owl", scientific: "Bubo virginianus", family: "Strigidae", habitat: "Woodland & Sky", region: "Nearctic", size: "Large", tier: "Murmuration", tags: ["owl", "nocturnal", "forest", "woodland", "perched", "talons", "foraging"], palette: { body: "#78350f", belly: "#fde68a", wing: "#451a03", beak: "#1e293b" } },
+      { id: "great-horned-owl", name: "Great Horned Owl", scientific: "Bubo virginianus", family: "Strigidae", habitat: "Woodland & Sky", region: "Nearctic", size: "Large", tier: "Murmuration", tags: ["owl", "nocturnal", "forest", "woodland", "perched", "talons", "foraging"], palette: { body: "#4a3b32", belly: "#cf9558", wing: "#32281f", beak: "#3f4a5a" }, feat: "crest;cap=#2a2420;throat=#e8e2d6" },
       { id: "barn-owl", name: "Barn Owl", scientific: "Tyto alba", family: "Tytonidae", habitat: "Woodland & Sky", region: "Palearctic", size: "Medium", tier: "Murmuration", tags: ["owl", "nocturnal", "woodland", "forest", "white", "foraging"], palette: { body: "#fef3c7", belly: "#ffffff", wing: "#d97706", beak: "#fda4af" } },
       { id: "great-gray-owl", name: "Great Gray Owl", scientific: "Strix nebulosa", family: "Strigidae", habitat: "Snowy Pine", region: "Boreal & Arctic", size: "Large", tier: "Canopy Deep Cut", tags: ["snow", "winter", "cold", "boreal", "pine", "owl", "nocturnal", "forest", "foraging"], palette: { body: "#64748b", belly: "#cbd5e1", wing: "#475569", beak: "#facc15" } },
       { id: "blue-jay", name: "Blue Jay", scientific: "Cyanocitta cristata", family: "Corvidae", habitat: "Woodland & Sky", region: "Nearctic", size: "Small", tier: "Flockling", tags: ["woodland", "forest", "wing", "tail", "perched", "plumage", "foraging"], palette: { body: "#2563eb", belly: "#f8fafc", wing: "#1d4ed8", beak: "#0f172a" } },
@@ -2788,13 +2831,13 @@
       { id: "mallard-duck", name: "Mallard Duck", scientific: "Anas platyrhynchos", family: "Anatidae", habitat: "Wetland & Coast", region: "Palearctic", size: "Medium", tier: "Flockling", tags: ["wetland", "marsh", "river", "coastal", "migratory", "foraging", "plumage"], palette: { body: "#15803d", belly: "#d6d3d1", wing: "#78350f", beak: "#facc15" } },
       { id: "canada-goose", name: "Canada Goose", scientific: "Branta canadensis", family: "Anatidae", habitat: "Wetland & Coast", region: "Nearctic", size: "Large", tier: "Flockling", tags: ["wetland", "river", "coastal", "migratory", "sky", "foraging"], palette: { body: "#78350f", belly: "#e7e5e4", wing: "#451a03", beak: "#0f172a" } },
       { id: "red-tailed-hawk", name: "Red-tailed Hawk", scientific: "Buteo jamaicensis", family: "Accipitridae", habitat: "Woodland & Sky", region: "Nearctic", size: "Medium", tier: "Flockling", tags: ["raptor", "talons", "hooked", "sky", "aerial", "tail", "foraging"], palette: { body: "#78350f", belly: "#fef3c7", wing: "#9a3412", beak: "#facc15" } },
-      { id: "pileated-woodpecker", name: "Pileated Woodpecker", scientific: "Dryocopus pileatus", family: "Picidae", habitat: "Woodland & Sky", region: "Nearctic", size: "Medium", tier: "Murmuration", tags: ["woodland", "forest", "foraging", "beak", "plumage", "perched"], palette: { body: "#0f172a", belly: "#ffffff", wing: "#dc2626", beak: "#64748b" } },
+      { id: "pileated-woodpecker", name: "Pileated Woodpecker", scientific: "Dryocopus pileatus", family: "Picidae", habitat: "Woodland & Sky", region: "Nearctic", size: "Medium", tier: "Murmuration", tags: ["woodland", "forest", "foraging", "beak", "plumage", "perched"], palette: { body: "#1e2430", belly: "#2b3340", wing: "#141922", beak: "#4b5563" }, feat: "crest;cap=#dc2626;mask=#111827;throat=#f8fafc;bar=#f8fafc" },
       { id: "common-loon", name: "Common Loon", scientific: "Gavia immer", family: "Gaviidae", habitat: "Wetland & Coast", region: "Nearctic", size: "Large", tier: "Murmuration", tags: ["wetland", "coastal", "river", "migratory", "foraging"], palette: { body: "#0f172a", belly: "#ffffff", wing: "#334155", beak: "#020617" } },
       { id: "barn-swallow", name: "Barn Swallow", scientific: "Hirundo rustica", family: "Hirundinidae", habitat: "Woodland & Sky", region: "Palearctic", size: "Small", tier: "Flockling", tags: ["swift", "sky", "aerial", "migratory", "tail", "foraging"], palette: { body: "#1e3a8a", belly: "#fed7aa", wing: "#172554", beak: "#0f172a" } },
       { id: "american-goldfinch", name: "American Goldfinch", scientific: "Spinus tristis", family: "Fringillidae", habitat: "Woodland & Sky", region: "Nearctic", size: "Tiny", tier: "Flockling", tags: ["woodland", "songbird", "plumage", "wing", "foraging"], palette: { body: "#facc15", belly: "#fef08a", wing: "#0f172a", beak: "#fb923c" } },
       { id: "black-capped-chickadee", name: "Black-capped Chickadee", scientific: "Poecile atricapillus", family: "Paridae", habitat: "Snowy Pine", region: "Nearctic", size: "Tiny", tier: "Flockling", tags: ["snow", "winter", "cold", "boreal", "pine", "forest", "songbird", "foraging"], palette: { body: "#94a3b8", belly: "#f8fafc", wing: "#0f172a", beak: "#020617" } },
       { id: "cedar-waxwing", name: "Cedar Waxwing", scientific: "Bombycilla cedrorum", family: "Bombycillidae", habitat: "Woodland & Sky", region: "Nearctic", size: "Small", tier: "Murmuration", tags: ["woodland", "forest", "songbird", "plumage", "foraging", "perched"], palette: { body: "#b45309", belly: "#fef08a", wing: "#78350f", beak: "#0f172a" } },
-      { id: "european-robin", name: "European Robin", scientific: "Erithacus rubecula", family: "Muscicapidae", habitat: "Woodland & Sky", region: "Palearctic", size: "Small", tier: "Flockling", tags: ["woodland", "forest", "songbird", "plumage", "foraging", "perched"], palette: { body: "#78350f", belly: "#f97316", wing: "#92400e", beak: "#0f172a" } },
+      { id: "european-robin", name: "European Robin", scientific: "Erithacus rubecula", family: "Muscicapidae", habitat: "Woodland & Sky", region: "Palearctic", size: "Small", tier: "Flockling", tags: ["woodland", "forest", "songbird", "plumage", "foraging", "perched"], palette: { body: "#7a5532", belly: "#ea6a1f", wing: "#8a5a30", beak: "#1f2937" }, feat: "mask=#ea6a1f;throat=#ea6a1f" },
       { id: "blue-tit", name: "Eurasian Blue Tit", scientific: "Cyanistes caeruleus", family: "Paridae", habitat: "Woodland & Sky", region: "Palearctic", size: "Tiny", tier: "Flockling", tags: ["woodland", "forest", "songbird", "plumage", "wing", "foraging", "perched"], palette: { body: "#2563eb", belly: "#facc15", wing: "#60a5fa", beak: "#0f172a" } },
       { id: "yellow-rumped-warbler", name: "Yellow-rumped Warbler", scientific: "Setophaga coronata", family: "Parulidae", habitat: "Snowy Pine", region: "Nearctic", size: "Small", tier: "Flockling", tags: ["snow", "winter", "cold", "boreal", "pine", "forest", "songbird", "migratory", "foraging", "plumage"], palette: { body: "#64748b", belly: "#f8fafc", wing: "#1e293b", beak: "#0f172a" } },
       { id: "osprey", name: "Osprey", scientific: "Pandion haliaetus", family: "Pandionidae", habitat: "Wetland & Coast", region: "Nearctic", size: "Large", tier: "Murmuration", tags: ["raptor", "talons", "hooked", "coastal", "wetland", "river", "sky", "foraging"], palette: { body: "#3f2e21", belly: "#f8fafc", wing: "#291d14", beak: "#0f172a" } },
@@ -2810,7 +2853,7 @@
       { id: "red-bellied-woodpecker", name: "Red-bellied Woodpecker", scientific: "Melanerpes carolinus", family: "Picidae", habitat: "Woodland & Sky", region: "Nearctic", size: "Small", tier: "Flockling", tags: ["woodland", "forest", "foraging", "beak", "plumage", "perched"], palette: { body: "#dc2626", belly: "#e2e8f0", wing: "#1e293b", beak: "#0f172a" } },
       { id: "downy-woodpecker", name: "Downy Woodpecker", scientific: "Dryobates pubescens", family: "Picidae", habitat: "Snowy Pine", region: "Nearctic", size: "Tiny", tier: "Flockling", tags: ["snow", "winter", "cold", "boreal", "pine", "forest", "foraging", "beak"], palette: { body: "#1e293b", belly: "#ffffff", wing: "#0f172a", beak: "#475569" } },
       { id: "american-kestrel", name: "American Kestrel", scientific: "Falco sparverius", family: "Falconidae", habitat: "Woodland & Sky", region: "Nearctic", size: "Small", tier: "Murmuration", tags: ["falcon", "raptor", "talons", "hooked", "sky", "aerial", "plumage"], palette: { body: "#c2410c", belly: "#fef3c7", wing: "#3b82f6", beak: "#475569" } },
-      { id: "barred-owl", name: "Barred Owl", scientific: "Strix varia", family: "Strigidae", habitat: "Wetland & Coast", region: "Nearctic", size: "Large", tier: "Murmuration", tags: ["owl", "nocturnal", "forest", "wetland", "talons", "foraging"], palette: { body: "#78350f", belly: "#f5f5f4", wing: "#57534e", beak: "#facc15" } },
+      { id: "barred-owl", name: "Barred Owl", scientific: "Strix varia", family: "Strigidae", habitat: "Wetland & Coast", region: "Nearctic", size: "Large", tier: "Murmuration", tags: ["owl", "nocturnal", "forest", "wetland", "talons", "foraging"], palette: { body: "#6b4a35", belly: "#d6d3d1", wing: "#5a4030", beak: "#e8c13a" }, feat: "cap=#7c7570;bar=#f5f1ea;throat=#e7e5e4" },
       { id: "eastern-bluebird", name: "Eastern Bluebird", scientific: "Sialia sialis", family: "Turdidae", habitat: "Woodland & Sky", region: "Nearctic", size: "Small", tier: "Flockling", tags: ["woodland", "songbird", "migratory", "plumage", "perched"], palette: { body: "#2563eb", belly: "#ea580c", wing: "#1d4ed8", beak: "#0f172a" } },
       { id: "american-crow", name: "American Crow", scientific: "Corvus brachyrhynchos", family: "Corvidae", habitat: "Woodland & Sky", region: "Nearctic", size: "Medium", tier: "Flockling", tags: ["woodland", "forest", "sky", "foraging", "beak"], palette: { body: "#0f172a", belly: "#1e293b", wing: "#020617", beak: "#1e293b" } },
       { id: "black-billed-magpie", name: "Black-billed Magpie", scientific: "Pica hudsonia", family: "Corvidae", habitat: "Snowy Pine", region: "Nearctic", size: "Medium", tier: "Murmuration", tags: ["snow", "winter", "cold", "boreal", "tail", "plumage", "foraging"], palette: { body: "#0f172a", belly: "#ffffff", wing: "#1d4ed8", beak: "#020617" } },
@@ -2852,7 +2895,7 @@ Merlin|Falco columbarius|Falconidae|S|B|s|m|falcon,raptor,talons,hooked|#475569 
 Rufous Hummingbird|Selasphorus rufus|Trochilidae|F|N|t|m|hummingbird,nectar|#c2410c #fde68a #15803d #111827|throat=#ea580c
 Anna's Hummingbird|Calypte anna|Trochilidae|F|N|t|f|hummingbird,nectar|#16a34a #d1d5db #166534 #111827|cap=#db2777;throat=#db2777
 Bee Hummingbird|Mellisuga helenae|Trochilidae|R|T|t|o|hummingbird,nectar|#0ea5e9 #e5e7eb #0369a1 #111827|throat=#ec4899
-Acorn Woodpecker|Melanerpes formicivorus|Picidae|F|N|s|m|woodpecker,beak|#111827 #f8fafc #0f172a #111827|cap=#dc2626
+Acorn Woodpecker|Melanerpes formicivorus|Picidae|F|N|s|m|woodpecker,beak|#1b2540 #d6dce8 #0f1626 #374151|cap=#dc2626;mask=#f8fafc;throat=#111827
 Northern Flicker|Colaptes auratus|Picidae|F|N|m|f|woodpecker,beak|#a16207 #fef3c7 #78350f #111827|throat=#111827
 Red-headed Woodpecker|Melanerpes erythrocephalus|Picidae|F|N|s|m|woodpecker,beak|#111827 #ffffff #f8fafc #94a3b8|cap=#dc2626;throat=#dc2626
 Steller's Jay|Cyanocitta stelleri|Corvidae|S|N|m|f|songbird|#1d4ed8 #1e3a8a #1e40af #111827|crest;cap=#111827
@@ -3503,7 +3546,209 @@ Jabiru|Jabiru mycteria|Ciconiidae|W|l|o|wwwk|throat=r;T
 Black-necked Stork|Ephippiorhynchus asiaticus|Ciconiidae|W|l|c|wkkk|I
 Storm's Stork|Ciconia stormi|Ciconiidae|W|l|o|kwkr|I
 Lesser Adjutant|Leptoptilos javanicus|Ciconiidae|W|l|c|kwkG|I
-Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
+Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I
+Rosy-finch Gray-crowned|Leucosticte tephrocotis|Fringillidae|S|s|c|brGk|cap=g
+Black-crowned Night-Heron|Nycticorax nycticorax|Ardeidae|W|m|m|gwkk|cap=k
+Yellow-crowned Night-Heron|Nyctanassa violacea|Ardeidae|W|m|c|gwkk|cap=w
+White-faced Ibis|Plegadis chihi|Threskiornithidae|W|m|c|mmdr
+Gray Jay|Perisoreus canadensis b|Corvidae|S|m|m|gwgk
+Woodhouse's Scrub-Jay|Aphelocoma woodhouseii|Corvidae|F|m|m|ugub
+Northwestern Crow|Corvus caurinus|Corvidae|W|m|m|kkkk
+Dunnock|Prunella modularis|Prunellidae|F|s|f|gcbk|P
+Common Blackbird|Turdus merula|Turdidae|F|s|f|kkky|P
+Song Thrush|Turdus philomelos|Turdidae|F|s|f|bcbk|P
+Fieldfare|Turdus pilaris|Turdidae|F|m|m|gcbk|P
+Redwing|Turdus iliacus|Turdidae|F|s|m|bwbk|P
+Mistle Thrush|Turdus viscivorus|Turdidae|F|m|m|gwgk|P
+Common Nightingale|Luscinia megarhynchos|Muscicapidae|F|s|m|bcbk|P
+Common Redstart|Phoenicurus phoenicurus|Muscicapidae|F|s|m|gokk|throat=k;P
+Black Redstart|Phoenicurus ochruros|Muscicapidae|F|s|m|kkgk|P
+European Pied Flycatcher|Ficedula hypoleuca|Muscicapidae|F|t|m|kwkk|P
+Spotted Flycatcher|Muscicapa striata|Muscicapidae|F|s|f|gcgk|P
+Whinchat|Saxicola rubetra|Muscicapidae|F|t|m|bcbk|P
+European Stonechat|Saxicola rubicola|Muscicapidae|F|t|m|kokk|P
+Goldcrest|Regulus regulus|Regulidae|S|t|f|vcvk|cap=y;P
+Coal Tit|Periparus ater|Paridae|S|t|f|gwgk|cap=k;P
+Eurasian Treecreeper|Certhia familiaris|Certhiidae|F|t|m|bwbg|P
+Eurasian Chaffinch|Fringilla coelebs|Fringillidae|F|s|f|bfub|bar=w;P
+Brambling|Fringilla montifringilla|Fringillidae|S|s|m|kowy|B
+European Greenfinch|Chloris chloris|Fringillidae|F|s|f|vyGg|P
+Eurasian Siskin|Spinus spinus|Fringillidae|S|t|m|vykk|P
+Common Linnet|Linaria cannabina|Fringillidae|F|s|m|bwbg|throat=r;P
+Eurasian Bullfinch|Pyrrhula pyrrhula|Fringillidae|F|s|m|gokk|cap=k;P
+Hawfinch|Coccothraustes coccothraustes|Fringillidae|F|s|c|bfkg|beak;P
+Yellowhammer|Emberiza citrinella|Emberizidae|F|s|m|bykg|cap=y;P
+Reed Bunting|Emberiza schoeniclus|Emberizidae|W|s|m|bwbk|cap=k;P
+Corn Bunting|Emberiza calandra|Emberizidae|F|s|m|bcbg|P
+Ortolan Bunting|Emberiza hortulana|Emberizidae|F|s|o|ofbp|P
+Eurasian Tree Sparrow|Passer montanus|Passeridae|F|s|f|bwbk|cap=m;P
+White Wagtail|Motacilla alba|Motacillidae|W|s|f|gwkk|tail;P
+Grey Wagtail|Motacilla cinerea|Motacillidae|W|s|m|gykk|tail;P
+Meadow Pipit|Anthus pratensis|Motacillidae|F|s|f|bcbk|P
+Skylark|Alauda arvensis|Alaudidae|F|s|m|bcbk|crest;P
+Woodlark|Lullula arborea|Alaudidae|F|s|c|bcbk|P
+Eurasian Golden Oriole|Oriolus oriolus|Oriolidae|F|s|c|ykkr|P
+Red-backed Shrike|Lanius collurio|Laniidae|F|s|m|bfkk|mask=k;P
+Great Grey Shrike|Lanius excubitor|Laniidae|F|s|m|gwkk|mask=k;P
+Eurasian Jackdaw|Corvus monedula|Corvidae|F|m|f|kgkk|P
+Rook|Corvus frugilegus|Corvidae|F|m|f|kkkg|P
+Hooded Crow|Corvus cornix|Corvidae|F|m|f|gkkk|P
+Eurasian Nutcracker|Nucifraga caryocatactes|Corvidae|S|m|c|bwkk|P
+Great Spotted Woodpecker|Dendrocopos major|Picidae|F|s|f|kwkk|bar=w;P
+Green Woodpecker|Picus viridis|Picidae|F|m|m|vyvk|cap=r;P
+Black Woodpecker|Dryocopus martius|Picidae|S|m|c|kkkw|cap=r;P
+Eurasian Wryneck|Jynx torquilla|Picidae|F|s|c|gbgk|P
+European Roller|Coracias garrulus|Coraciidae|F|m|c|llub|P
+Little Owl|Athene noctua|Strigidae|F|s|m|bwbk|P
+Common Swift|Apus apus|Apodidae|F|s|f|hhhk|P
+Eurasian Hobby|Falco subbuteo|Falconidae|F|s|m|gwkk|P
+Eurasian Sparrowhawk|Accipiter nisus|Accipitridae|F|s|m|gfsy|P
+Common Buzzard|Buteo buteo|Accipitridae|F|m|f|bwbk|P
+Red Kite|Milvus milvus|Accipitridae|F|l|m|mgmk|forked;P
+Eurasian Griffon|Gyps fulvus|Accipitridae|F|l|c|bcbY|P
+Lammergeier|Gypaetus barbatus|Accipitridae|F|l|o|gokk|P
+Eurasian Black Vulture|Aegypius monachus|Accipitridae|F|l|o|hhhg|P
+Western Capercaillie|Tetrao urogallus|Phasianidae|S|l|c|gbkY|P
+Black Grouse|Lyrurus tetrix|Phasianidae|S|m|m|kkkk|tail;P
+Grey Partridge|Perdix perdix|Phasianidae|F|s|f|gbbg|P
+Common Quail|Coturnix coturnix|Phasianidae|F|s|m|bcbg|P
+Corn Crake|Crex crex|Rallidae|F|s|c|bcbg|P
+Eurasian Spoonbill|Platalea leucorodia|Threskiornithidae|W|l|m|wwwk|P
+Little Egret|Egretta garzetta|Ardeidae|W|m|f|wwwk|crest;P
+Grey Heron|Ardea cinerea|Ardeidae|W|l|f|gwgY|P
+Purple Heron|Ardea purpurea|Ardeidae|W|l|m|bmGY|P
+Eurasian Bittern|Botaurus stellaris|Ardeidae|W|m|m|bcbY|P
+Eurasian Oystercatcher|Haematopus ostralegus|Haematopodidae|W|m|f|kwkr|P
+Common Redshank|Tringa totanus|Scolopacidae|W|m|f|gwgr|P
+Ruff|Calidris pugnax|Scolopacidae|W|m|c|gbgo|P
+Eurasian Curlew|Numenius arquata|Scolopacidae|W|l|m|bcbg|curved;P
+Black-tailed Godwit|Limosa limosa|Scolopacidae|W|m|m|gfkg|P
+Eurasian Woodcock|Scolopax rusticola|Scolopacidae|F|m|m|bfbt|P
+Black-headed Gull|Chroicocephalus ridibundus|Laridae|W|m|f|gwgr|cap=m;P
+Common Gull|Larus canus|Laridae|W|m|f|gwgy|P
+Great Skua|Stercorarius skua|Stercorariidae|W|l|c|bbkk|P
+European Shag|Gulosus aristotelis|Phalacrocoracidae|W|l|m|dkdY|P
+Eurasian Wigeon|Mareca penelope|Anatidae|W|m|f|gwgg|cap=y;P
+Common Pochard|Aythya ferina|Anatidae|W|m|f|gwgg|cap=m;P
+Tufted Duck|Aythya fuligula|Anatidae|W|m|f|kwkg|crest;P
+Common Shelduck|Tadorna tadorna|Anatidae|W|m|m|wmkr|P
+Greylag Goose|Anser anser|Anatidae|W|l|f|gcgo|P
+Barnacle Goose|Branta leucopsis|Anatidae|W|m|m|gwkk|B
+Whooper Swan|Cygnus cygnus|Anatidae|W|l|m|wwwy|B
+Great Crested Grebe|Podiceps cristatus|Podicipedidae|W|m|m|bwbp|crest;P
+Little Grebe|Tachybaptus ruficollis|Podicipedidae|W|s|f|bgbk|P
+Eurasian Coot|Fulica atra|Rallidae|W|m|f|kgkw|P
+Common Moorhen|Gallinula chloropus|Rallidae|W|m|f|kgkr|P
+Stock Dove|Columba oenas|Columbidae|F|m|f|gggr|P
+Common Wood Pigeon|Columba palumbus|Columbidae|F|m|f|gwgy|throat=w;P
+European Turtle Dove|Streptopelia turtur|Columbidae|F|s|c|bgbk|P
+Eurasian Dotterel|Eudromias morinellus|Charadriidae|S|s|o|bokk|B
+European Serin|Serinus serinus|Fringillidae|F|t|m|yyvk|P
+Red-billed Chough|Pyrrhocorax pyrrhocorax|Corvidae|F|m|c|kkkr|P
+Alpine Chough|Pyrrhocorax graculus|Corvidae|S|m|c|kkky|P
+Wallcreeper|Tichodroma muraria|Tichodromidae|S|t|o|gkrk|P
+Alpine Accentor|Prunella collaris|Prunellidae|S|s|c|gbgk|P
+Bar-tailed Godwit|Limosa lapponica|Scolopacidae|W|m|m|bfbg|curved;B
+Satin Bowerbird|Ptilonorhynchus violaceus|Ptilonorhynchidae|R|m|c|jjjy|I
+Splendid Fairywren|Malurus splendens|Maluridae|F|t|m|uujk|tail;I
+Superb Fairywren|Malurus cyaneus|Maluridae|F|t|m|uujk|tail;I
+Budgerigar|Melopsittacus undulatus|Psittaculidae|F|t|f|nynk|bar=k;I
+Cockatiel|Nymphicus hollandicus|Cacatuidae|F|s|f|gyok|crest;I
+Australian Pelican|Pelecanus conspicillatus|Pelecanidae|W|l|m|wwkg|I
+Black Swan|Cygnus atratus|Anatidae|W|l|m|kkkr|I
+Wedge-tailed Eagle|Aquila audax|Accipitridae|F|l|c|bbbY|I
+Tawny Frogmouth|Podargus strigoides|Podargidae|F|m|c|gggg|nocturnal;I
+Southern Royal Albatross|Diomedea epomophora|Diomedeidae|W|l|o|wwkp|I
+Tui|Prosthemadera novaeseelandiae|Meliphagidae|F|s|c|kukk|throat=w;I
+Takahe|Porphyrio hochstetteri|Rallidae|F|l|o|ubur|I
+Yellow-eyed Penguin|Megadyptes antipodes|Spheniscidae|W|m|o|gykg|I
+Rockhopper Penguin|Eudyptes chrysocome|Spheniscidae|W|m|c|kwkr|crest;I
+Adelie Penguin|Pygoscelis adeliae|Spheniscidae|S|m|m|kwkk|B
+Gentoo Penguin|Pygoscelis papua|Spheniscidae|S|m|m|kwko|B
+Chinstrap Penguin|Pygoscelis antarcticus|Spheniscidae|S|m|c|kwkk|B
+Magellanic Penguin|Spheniscus magellanicus|Spheniscidae|W|m|c|kwkk|T
+Galapagos Penguin|Spheniscus mendiculus|Spheniscidae|W|s|o|kwkk|T
+Galapagos Albatross|Phoebastria irrorata|Diomedeidae|W|l|o|bwbY|T
+Harlequin Macaw|Ara ambiguus|Psittacidae|R|l|c|nnuy|T
+Green-winged Macaw|Ara chloropterus|Psittacidae|R|l|c|rrnw|T
+Sun Conure|Aratinga solstitialis|Psittacidae|R|s|m|yooy|T
+Harpy Hawk-Eagle|Spizaetus ornatus|Accipitridae|R|l|o|kwkY|crest;T
+King Vulture|Sarcoramphus papa|Cathartidae|R|l|o|wwkk|T
+Great Potoo|Nyctibius grandis|Nyctibiidae|R|m|o|gwgk|nocturnal;T
+Rufous-tailed Jacamar|Galbula ruficauda|Galbulidae|R|s|c|nonk|T
+White-necked Puffbird|Notharchus hyperrhynchus|Bucconidae|R|s|o|kwkk|T
+Chestnut-eared Aracari|Pteroglossus castanotis|Ramphastidae|R|m|c|nynY|T
+Channel-billed Toucan|Ramphastos vitellinus|Ramphastidae|R|m|c|kkkk|T
+Collared Aracari|Pteroglossus torquatus|Ramphastidae|R|m|c|nyny|T
+Cock-of-the-rock|Rupicola peruvianus|Cotingidae|R|m|o|rrkk|crest;T
+Guianan Cock-of-the-rock|Rupicola rupicola|Cotingidae|R|m|o|ooko|crest;T
+Three-wattled Bellbird|Procnias tricarunculatus|Cotingidae|R|m|o|bwbk|T
+Bare-necked Umbrellabird|Cephalopterus glabricollis|Cotingidae|R|m|o|kkkg|crest;T
+Golden-headed Quetzal|Pharomachrus auriceps|Trogonidae|R|m|c|nynk|T
+Violaceous Trogon|Trogon violaceus|Trogonidae|R|s|m|ukyb|T
+Blue-crowned Motmot|Momotus momota|Momotidae|R|m|m|dbkk|tail;T
+Turquoise-browed Motmot|Eumomota superciliosa|Momotidae|R|m|c|dbuk|tail;T
+Orange-breasted Falcon|Falco deiroleucus|Falconidae|R|m|o|kokk|T
+Wattled Jacana|Jacana jacana|Jacanidae|W|s|m|kkkY|T
+Sunbittern|Eurypyga helias|Eurypygidae|R|m|o|bcbk|T
+Boat-billed Heron|Cochlearius cochlearius|Ardeidae|W|m|c|gwky|beak;T
+Greater Rhea|Rhea americana|Rheidae|F|l|c|gggk|T
+Lesser Rhea|Rhea pennata|Rheidae|F|l|o|bwbk|T
+Victoria Crowned Pigeon|Goura scheepmakeri|Columbidae|R|l|o|uuuk|crest;I
+Greater Bird-of-paradise|Paradisaea apoda|Paradisaeidae|R|m|o|bykg|tail;I
+King Bird-of-paradise|Cicinnurus regius|Paradisaeidae|R|s|o|rwnk|tail;I
+Raggiana Bird-of-paradise|Paradisaea raggiana|Paradisaeidae|R|m|o|rykg|tail;I
+Wilson's Bird-of-paradise|Diphyllodes respublica|Paradisaeidae|R|s|o|rkuk|I
+Western Parotia|Parotia sefilata|Paradisaeidae|R|m|o|kkwk|I
+Peacock Pheasant|Polyplectron bicalcaratum|Phasianidae|R|m|o|bbbk|tail;I
+Himalayan Monal|Lophophorus impejanus|Phasianidae|S|l|o|ukwk|crest;I
+Golden Pheasant|Chrysolophus pictus|Phasianidae|F|m|m|rykk|crest;P
+Lady Amherst's Pheasant|Chrysolophus amherstiae|Phasianidae|F|m|c|nwkk|crest;P
+Red Junglefowl|Gallus gallus|Phasianidae|R|m|f|rbdY|crest;I
+Rhinoceros Hornbill|Buceros rhinoceros|Bucerotidae|R|l|o|kwwo|beak;I
+Oriental Pied Hornbill|Anthracoceros albirostris|Bucerotidae|R|m|m|kwky|beak;I
+Southern Ground Hornbill|Bucorvus leadbeateri|Bucerotidae|F|l|o|kkkk|throat=r;I
+Indian Roller|Coracias benghalensis|Coraciidae|F|s|m|ulul|I
+Asian Fairy-bluebird|Irena puella|Irenidae|R|s|c|uuuk|I
+Black-naped Oriole|Oriolus chinensis|Oriolidae|R|s|m|yyky|I
+Scarlet Minivet|Pericrocotus speciosus|Campephagidae|R|s|m|rkrk|I
+Oriental Magpie-Robin|Copsychus saularis|Muscicapidae|F|s|f|kwkk|I
+White-rumped Shama|Copsychus malabaricus|Muscicapidae|R|s|m|kokk|tail;I
+Hill Myna|Gracula religiosa|Sturnidae|R|m|m|kkkY|I
+Common Myna|Acridotheres tristis|Sturnidae|F|m|f|bbkY|I
+Red-whiskered Bulbul|Pycnonotus jocosus|Pycnonotidae|F|s|f|bwbk|crest;I
+Common Iora|Aegithina tiphia|Aegithinidae|R|s|m|vykw|I
+Purple Sunbird|Cinnyris asiaticus|Nectariniidae|F|t|m|kpkk|I
+Asian Koel|Eudynamys scolopaceus|Cuculidae|F|m|m|kkkg|I
+Greater Coucal|Centropus sinensis|Cuculidae|F|m|m|kbbk|I
+Indian Pitta|Pitta brachyura|Pittidae|R|s|c|nonk|I
+Blue-winged Pitta|Pitta moluccensis|Pittidae|R|s|c|nonk|I
+Spoon-billed Sandpiper|Calidris pygmaea|Scolopacidae|W|s|o|bwbk|beak;B
+Red-crowned Crane|Grus japonensis|Gruidae|W|l|c|wwkk|cap=r;P
+Crested Ibis|Nipponia nippon|Threskiornithidae|W|m|o|wwwk|P
+Japanese Waxwing|Bombycilla japonica|Bombycillidae|F|s|c|gwkk|crest;P
+Long-tailed Tailorbird|Orthotomus sutorius|Cisticolidae|R|t|f|vwvk|I
+Grey Crowned Crane|Balearica regulorum|Gruidae|W|l|c|gwkk|crest;I
+Hamerkop|Scopus umbretta|Scopidae|W|m|c|bbbk|crest;I
+African Fish Eagle|Haliaeetus vocifer|Accipitridae|W|l|m|wbbY|I
+Helmeted Guineafowl|Numida meleagris|Numididae|F|m|f|kwkg|crest;I
+Vulturine Guineafowl|Acryllium vulturinum|Numididae|F|m|c|ujuk|I
+Superb Starling|Lamprotornis superbus|Sturnidae|F|s|m|nuny|I
+Southern Red Bishop|Euplectes orix|Ploceidae|W|t|m|rkrk|I
+Village Weaver|Ploceus cucullatus|Ploceidae|F|s|f|yyyk|I
+Red-billed Quelea|Quelea quelea|Ploceidae|F|t|f|bcbr|I
+Malachite Kingfisher|Corythornis cristatus|Alcedinidae|W|t|m|uoul|I
+Pel's Fishing Owl|Scotopelia peli|Strigidae|W|l|o|bfbk|I
+Violet Turaco|Musophaga violacea|Musophagidae|R|m|c|jjkr|crest;I
+Great Blue Turaco|Corythaeola cristata|Musophagidae|R|l|o|ulYy|crest;I
+Knysna Turaco|Tauraco corythaix|Musophagidae|R|m|c|nndr|crest;I
+Crested Auklet|Aethia cristatella|Alcidae|W|s|c|hhhr|crest;B
+Snowy Sheathbill|Chionis albus|Chionidae|S|m|c|wwwk|B
+South Polar Skua|Stercorarius maccormicki|Stercorariidae|S|m|c|bbbk|B
+Antarctic Tern|Sterna vittata|Laridae|S|s|m|gwgr|B
+Egyptian Goose|Alopochen aegyptiaca|Anatidae|W|m|m|bcbo|mask=m;I
+African Penguin|Spheniscus demersus|Spheniscidae|W|m|c|kwkg|bar=k;I
+Sword-billed Hummingbird|Ensifera ensifera|Trochilidae|R|t|o|nwnk|beak;T`.split("\n");
     (() => {
       const HB = { R: "Rainforest", S: "Snowy Pine", W: "Wetland & Coast", F: "Woodland & Sky" };
       const RG = { N: "Nearctic", P: "Palearctic", B: "Boreal & Arctic", T: "Neotropics", I: "Indo-Pacific" };
@@ -3560,6 +3805,9 @@ Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
         seen.add(key);
 
         const tags = Array.from(new Set((entry.tags || []).map((t) => String(t).toLowerCase())));
+        // Auto-derive the "white" tag from the palette so every mostly-white bird counts for white prompts.
+        const _lum = (hx) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(hx || "")); if (!m) return 0; const n = parseInt(m[1], 16); return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
+        if (entry.palette && _lum(entry.palette.body) >= 0.85 && _lum(entry.palette.belly) >= 0.85) tags.push("white");
         const habitat = HABITATS.includes(entry.habitat) ? entry.habitat : "Woodland & Sky";
         const tier = entry.tier || "Flockling";
         const palette = entry.palette || { body: "#64748b", belly: "#e2e8f0", wing: "#475569", beak: "#facc15" };
@@ -3791,6 +4039,113 @@ Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
       { id: "p-big", difficulty: 2, prompt: "Name a large bird.", match: (sp) => sp.size === "Large" },
       { id: "p-nearctic", difficulty: 1, prompt: "Name a bird native to North America.", match: (sp) => sp.region === "Nearctic" || sp.region === "Boreal & Arctic" },
       { id: "p-neotropic", difficulty: 3, prompt: "Name a bird of Central or South America.", match: (sp) => sp.region === "Neotropics" }
+    );
+
+    // ---- Extra prompt pool (more variety so each daily run feels different) ----
+    const _hexRgb = (hx) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(hx || "")); if (!m) return null; const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+    function _colorName(hx) {
+      const c = _hexRgb(hx); if (!c) return "";
+      const [r, g, b] = c.map((v) => v / 255);
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+      const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+      if (l >= 0.85) return "white";
+      if (l <= 0.2) return "black";
+      if (s < 0.18) return "gray";
+      let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h = (h * 60 + 360) % 360;
+      if (l > 0.7 && (h < 20 || h >= 330)) return "pink";
+      if (h < 15 || h >= 340) return "red";
+      if (h < 40) return l < 0.4 ? "brown" : "orange";
+      if (h < 70) return l < 0.4 ? "brown" : "yellow";
+      if (h < 170) return "green";
+      if (h < 255) return "blue";
+      if (h < 300) return "purple";
+      return "pink";
+    }
+    const _mostly = (name) => (sp) => !!sp.palette && _colorName(sp.palette.body) === name && (_colorName(sp.palette.belly) === name || _colorName(sp.palette.wing) === name);
+    const _accent = (name) => (sp) => !!sp.palette && [sp.palette.body, sp.palette.belly, sp.palette.wing, ...(String(sp.feat || "").match(/#[0-9a-f]{6}/gi) || [])].some((c) => _colorName(c) === name);
+    const _fam = (...f) => (sp) => f.includes(sp.family);
+    const _nm = (re) => (sp) => re.test(sp.name);
+    const _tag = (...t) => (sp) => t.some((x) => sp.tags.includes(x));
+    PROMPT_BANK.push(
+      { id: "p-black", difficulty: 2, prompt: "Name a mostly black bird.", match: _mostly("black") },
+      { id: "p-blue", difficulty: 2, prompt: "Name a mostly blue bird.", match: _accent("blue") },
+      { id: "p-red", difficulty: 2, prompt: "Name a bird with bright red or crimson feathers.", match: _accent("red") },
+      { id: "p-yellow", difficulty: 2, prompt: "Name a bird with bright yellow feathers.", match: _accent("yellow") },
+      { id: "p-green", difficulty: 2, prompt: "Name a green bird.", match: _accent("green") },
+      { id: "p-orange", difficulty: 2, prompt: "Name a bird with orange feathers.", match: _accent("orange") },
+      { id: "p-pink", difficulty: 3, prompt: "Name a pink or rose-colored bird.", match: _accent("pink") },
+      { id: "p-purple", difficulty: 4, prompt: "Name a bird with purple or violet feathers.", match: _accent("purple") },
+      { id: "p-gray", difficulty: 2, prompt: "Name a mostly gray bird.", match: _mostly("gray") },
+      { id: "p-brown", difficulty: 1, prompt: "Name a mostly brown bird.", match: _mostly("brown") },
+      { id: "p-crest", difficulty: 2, prompt: "Name a bird with a head crest.", match: (sp) => /crest/.test(String(sp.feat || "")) || /Crested|Tufted|Cockatoo|Cardinal|Hoopoe|Waxwing|Quetzal|Jay$/.test(sp.name) },
+      { id: "p-longtail", difficulty: 2, prompt: "Name a bird with a long or forked tail.", match: (sp) => /forked|tail/.test(String(sp.feat || "")) || sp.tags.includes("tail") },
+      { id: "p-bigbill", difficulty: 3, prompt: "Name a bird famous for its enormous or oddly shaped bill.", match: _nm(/Toucan|Hornbill|Pelican|Puffin|Shoebill|Spoonbill|Avocet|Aracari|Skimmer|Crossbill|Ibis|Curlew|Godwit|Hoopoe/) },
+      { id: "p-duckonly", difficulty: 1, prompt: "Name a duck.", match: (sp) => sp.family === "Anatidae" && /Duck|Teal|Mallard|Wigeon|Pintail|Shoveler|Gadwall|Canvasback|Redhead|Scaup|Merganser|Goldeneye|Bufflehead|Eider|Scoter|Shelduck/.test(sp.name) },
+      { id: "p-goose", difficulty: 2, prompt: "Name a goose or a swan.", match: (sp) => sp.family === "Anatidae" && /Goose|Swan|Brant/.test(sp.name) },
+      { id: "p-heron", difficulty: 2, prompt: "Name a heron, egret, or bittern.", match: _fam("Ardeidae") },
+      { id: "p-ibis", difficulty: 3, prompt: "Name an ibis or spoonbill.", match: _fam("Threskiornithidae") },
+      { id: "p-crane", difficulty: 3, prompt: "Name a crane or a rail.", match: _fam("Gruidae", "Rallidae") },
+      { id: "p-grebe-loon", difficulty: 3, prompt: "Name a loon or a grebe.", match: _fam("Gaviidae", "Podicipedidae") },
+      { id: "p-pelican", difficulty: 2, prompt: "Name a pelican, cormorant, booby, or gannet.", match: _fam("Pelecanidae", "Phalacrocoracidae", "Sulidae", "Fregatidae", "Anhingidae") },
+      { id: "p-alcid", difficulty: 3, prompt: "Name a puffin, murre, auklet, or guillemot.", match: _fam("Alcidae") },
+      { id: "p-penguin", difficulty: 2, prompt: "Name a penguin.", match: _fam("Spheniscidae") },
+      { id: "p-albatross", difficulty: 3, prompt: "Name an albatross, shearwater, petrel, or fulmar.", match: _fam("Diomedeidae", "Procellariidae", "Hydrobatidae") },
+      { id: "p-eagle", difficulty: 2, prompt: "Name an eagle.", match: (sp) => /Eagle/.test(sp.name) },
+      { id: "p-falcon", difficulty: 2, prompt: "Name a falcon, kestrel, or caracara.", match: _fam("Falconidae") },
+      { id: "p-vulture", difficulty: 2, prompt: "Name a vulture or condor.", match: _fam("Cathartidae") },
+      { id: "p-kite", difficulty: 3, prompt: "Name a kite, harrier, or osprey.", match: (sp) => /Kite|Harrier|Osprey/.test(sp.name) },
+      { id: "p-pigeon", difficulty: 1, prompt: "Name a dove or a pigeon.", match: _fam("Columbidae") },
+      { id: "p-grouse", difficulty: 3, prompt: "Name a grouse, quail, pheasant, or ptarmigan.", match: _fam("Phasianidae", "Odontophoridae", "Numididae") },
+      { id: "p-macaw", difficulty: 2, prompt: "Name a macaw or a parakeet.", match: (sp) => /Macaw|Parakeet|Conure|Lorikeet|Lovebird|Budgerigar/.test(sp.name) },
+      { id: "p-toucan", difficulty: 2, prompt: "Name a toucan or an aracari.", match: _fam("Ramphastidae") },
+      { id: "p-kingfisher", difficulty: 2, prompt: "Name a kingfisher or kookaburra.", match: _fam("Alcedinidae") },
+      { id: "p-swallow", difficulty: 2, prompt: "Name a swallow, martin, or swift.", match: _fam("Hirundinidae", "Apodidae") },
+      { id: "p-wren", difficulty: 2, prompt: "Name a wren.", match: _fam("Troglodytidae") },
+      { id: "p-tit", difficulty: 2, prompt: "Name a chickadee, titmouse, or tit.", match: _fam("Paridae", "Aegithalidae", "Remizidae") },
+      { id: "p-nuthatch", difficulty: 3, prompt: "Name a nuthatch or a treecreeper.", match: _fam("Sittidae", "Certhiidae") },
+      { id: "p-vireo", difficulty: 4, prompt: "Name a vireo.", match: _fam("Vireonidae") },
+      { id: "p-tanager", difficulty: 3, prompt: "Name a tanager, bunting, or cardinal.", match: _fam("Cardinalidae", "Thraupidae") },
+      { id: "p-oriole", difficulty: 2, prompt: "Name an oriole.", match: _nm(/Oriole/) },
+      { id: "p-starling", difficulty: 3, prompt: "Name a starling or a myna.", match: _fam("Sturnidae") },
+      { id: "p-pipit", difficulty: 4, prompt: "Name a pipit, wagtail, or lark.", match: _fam("Motacillidae", "Alaudidae") },
+      { id: "p-shrike", difficulty: 4, prompt: "Name a shrike, waxwing, or kinglet.", match: _fam("Laniidae", "Bombycillidae", "Regulidae") },
+      { id: "p-cuckoo", difficulty: 3, prompt: "Name a cuckoo, roadrunner, or ani.", match: _fam("Cuculidae") },
+      { id: "p-hornbill", difficulty: 4, prompt: "Name a hornbill, hoopoe, or bee-eater.", match: _fam("Bucerotidae", "Upupidae", "Meropidae") },
+      { id: "p-flightless", difficulty: 2, prompt: "Name a bird that cannot fly.", match: _tag("flightless") },
+      { id: "p-nectar", difficulty: 2, prompt: "Name a bird that sips nectar from flowers.", match: (sp) => sp.family === "Trochilidae" || sp.tags.includes("nectar") || /Sunbird|Honeyeater|Lorikeet/.test(sp.name) },
+      { id: "p-fish", difficulty: 2, prompt: "Name a bird that catches fish.", match: (sp) => /Kingfisher|Osprey|Pelican|Heron|Egret|Cormorant|Gannet|Booby|Puffin|Tern|Loon|Anhinga|Fish Eagle|Merganser/.test(sp.name) },
+      { id: "p-nightbird", difficulty: 3, prompt: "Name a nightjar, nighthawk, or whip-poor-will.", match: _fam("Caprimulgidae", "Podargidae", "Nyctibiidae") },
+      { id: "p-small-white", difficulty: 3, prompt: "Name a small seabird or shorebird.", match: (sp) => sp.habitat === "Wetland & Coast" && (sp.size === "Small" || sp.size === "Tiny") },
+      { id: "p-big-water", difficulty: 2, prompt: "Name a large bird of lakes, rivers, or coasts.", match: (sp) => sp.habitat === "Wetland & Coast" && sp.size === "Large" },
+      { id: "p-tiny-forest", difficulty: 2, prompt: "Name a tiny bird of woodlands.", match: (sp) => sp.habitat === "Woodland & Sky" && sp.size === "Tiny" },
+      { id: "p-large-woodland", difficulty: 3, prompt: "Name a large bird of woodlands or open sky.", match: (sp) => sp.habitat === "Woodland & Sky" && sp.size === "Large" },
+      { id: "p-europe", difficulty: 2, prompt: "Name a bird of Europe or northern Asia.", match: (sp) => sp.region === "Palearctic" },
+      { id: "p-indopac", difficulty: 3, prompt: "Name a bird of Australia, New Zealand, or tropical Asia.", match: (sp) => sp.region === "Indo-Pacific" },
+      { id: "p-arctic", difficulty: 3, prompt: "Name a bird of the Arctic or the far north.", match: (sp) => sp.region === "Boreal & Arctic" },
+      { id: "p-rare", difficulty: 4, prompt: "Name a truly rare or hard-to-find bird.", match: (sp) => sp.tier === "One in a Birdllion" },
+      { id: "p-common", difficulty: 1, prompt: "Name a common backyard bird.", match: (sp) => sp.tier === "Flockling" && sp.habitat === "Woodland & Sky" },
+      { id: "p-warblers2", difficulty: 3, prompt: "Name a warbler that is mostly yellow.", match: (sp) => sp.family === "Parulidae" && _accent("yellow")(sp) },
+      { id: "p-blackwhite", difficulty: 2, prompt: "Name a black-and-white bird.", match: (sp) => !!sp.palette && ((_colorName(sp.palette.body) === "black" && _colorName(sp.palette.belly) === "white") || (_colorName(sp.palette.body) === "white" && _colorName(sp.palette.wing) === "black")) },
+      { id: "p-redhead", difficulty: 3, prompt: "Name a bird with a red head, crown, or throat.", match: (sp) => /cap=#(dc2626|ef4444|e11d48)|throat=#(dc2626|ef4444|e11d48)/i.test(String(sp.feat || "")) || /Red-headed|Redhead|Ruby|Redstart|Red-crowned/.test(sp.name) },
+      { id: "p-bluejay-like", difficulty: 1, prompt: "Name a bird with 'blue' in its name.", match: _nm(/Blue|Bluebird|Bluethroat/) },
+      { id: "p-red-name", difficulty: 1, prompt: "Name a bird with 'red' in its name.", match: _nm(/\bRed\b|Red-|Redstart|Redpoll|Redhead|Redwing|Redshank/) },
+      { id: "p-yellow-name", difficulty: 2, prompt: "Name a bird with 'yellow' in its name.", match: _nm(/Yellow/) },
+      { id: "p-american", difficulty: 1, prompt: "Name a bird with 'American' in its name.", match: _nm(/^American/) },
+      { id: "p-northern", difficulty: 1, prompt: "Name a bird that starts with 'Northern'.", match: _nm(/^Northern/) },
+      { id: "p-name-common", difficulty: 1, prompt: "Name a bird that starts with 'Common'.", match: _nm(/^Common/) },
+      { id: "p-great", difficulty: 1, prompt: "Name a bird that starts with 'Great'.", match: _nm(/^Great/) },
+      { id: "p-eurasian", difficulty: 2, prompt: "Name a bird that starts with 'Eurasian'.", match: _nm(/^Eurasian/) },
+      { id: "p-western", difficulty: 2, prompt: "Name a bird that starts with 'Western'.", match: _nm(/^Western/) },
+      { id: "p-eastern", difficulty: 2, prompt: "Name a bird that starts with 'Eastern'.", match: _nm(/^Eastern/) },
+      { id: "p-crowned", difficulty: 3, prompt: "Name a bird with 'crowned' in its name.", match: _nm(/crowned|Crowned/) },
+      { id: "p-throated", difficulty: 3, prompt: "Name a bird with 'throated' in its name.", match: _nm(/throated/) },
+      { id: "p-tailed", difficulty: 3, prompt: "Name a bird with 'tailed' in its name.", match: _nm(/tailed/) },
+      { id: "p-billed", difficulty: 3, prompt: "Name a bird with 'billed' in its name.", match: _nm(/billed/) },
+      { id: "p-possessive", difficulty: 3, prompt: "Name a bird named after a person, like Anna's or Cooper's.", match: _nm(/[A-Z][a-z]+'s /) },
+      { id: "p-sparrow-name", difficulty: 1, prompt: "Name any bird with 'Sparrow' in its name.", match: _nm(/Sparrow/) },
+      { id: "p-jay-name", difficulty: 1, prompt: "Name any bird with 'Jay' in its name.", match: _nm(/Jay/) },
+      { id: "p-gull-tern2", difficulty: 2, prompt: "Name a bird with 'Tern' or 'Skua' in its name.", match: _nm(/Tern|Skua|Jaeger/) }
     );
 
     // Snowy Pine mode draws only from this bank: every prompt is about cold-climate birds (tundra, boreal forest,
@@ -4535,6 +4890,7 @@ Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
       isAnimatingDive: false,
       isPromptResolved: false,
       isTimedOut: false,
+      lives: 3,
       timeLeftSec: PROMPT_SECONDS,
       timerId: null,
       indexPage: 1,
@@ -4555,7 +4911,7 @@ Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
       const s = appState.settings;
       const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       document.body.classList.toggle("reduced-motion", Boolean(s.reducedMotion || prefersReduced));
-      const isSnowActive = runtime.mode === "snow" || (runtime.activeScreen === "menuScreen" && runtime.selectedMenuPack === "snow");
+      const isSnowActive = runtime.mode === "snow" || ((runtime.activeScreen === "menuScreen" || runtime.activeScreen === "indexScreen") && runtime.selectedMenuPack === "snow");
       document.body.classList.toggle("biome-snow", isSnowActive);
       if (typeof refreshGaugeColors === "function") refreshGaugeColors();
 
@@ -4651,6 +5007,26 @@ Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
       const allowed = ["menuScreen", "diveScreen", "indexScreen", "modeSummaryScreen"];
       const prevScreen = runtime.activeScreen;
       const targetId = allowed.includes(screenId) ? screenId : "menuScreen";
+
+      // INDEX OVERLAY: the menu stays exactly as it is and the index floats on top of it.
+      if (targetId === "indexScreen" && (prevScreen === "menuScreen" || prevScreen === "indexScreen")) {
+        runtime.activeScreen = "indexScreen";
+        document.body.classList.add("index-overlay");
+        const idx = document.getElementById("indexScreen");
+        if (idx) { idx.classList.add("active"); idx.scrollTop = 0; }
+        renderIndexScreen();
+        return;
+      }
+      if (prevScreen === "indexScreen" && targetId === "menuScreen" && document.body.classList.contains("index-overlay")) {
+        runtime.activeScreen = "menuScreen";
+        document.body.classList.remove("index-overlay");
+        const idx = document.getElementById("indexScreen");
+        if (idx) idx.classList.remove("active");
+        renderMenuScreen();
+        return;
+      }
+      document.body.classList.remove("index-overlay");
+
       runtime.activeScreen = targetId;
       document.body.dataset.screen = targetId;
 
@@ -4779,6 +5155,75 @@ Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
       toastTimer = window.setTimeout(() => box.classList.remove("show"), 3400);
     }
 
+    // Infinite Dive: 3 lives. Only running out of time on a prompt costs one; at zero the run ends.
+    const MAX_LIVES = 3;
+    function livesText() { return runtime.lives + (runtime.lives === 1 ? " LIFE LEFT" : " LIVES LEFT"); }
+    const HEART_ROWS = [".XX..XX.", "XXXXXXXX", "XXXXXXXX", "XXXXXXXX", ".XXXXXX.", "..XXXX..", "...XX..."];
+    const CRACK_CELLS = [[3, 1], [4, 2], [3, 3], [4, 4], [3, 5], [3, 6]];
+    function heartSvg(full, withCrack) {
+      let r = "";
+      HEART_ROWS.forEach((row, y) => {
+        for (let x = 0; x < 8; x++) {
+          if (row[x] !== "X") continue;
+          const edge = y === 0 || y === 6 || row[x - 1] !== "X" || row[x + 1] !== "X" || !HEART_ROWS[y + 1] || HEART_ROWS[y + 1][x] !== "X" || !HEART_ROWS[y - 1] || HEART_ROWS[y - 1][x] !== "X";
+          const hi = full && ((x === 1 && y === 1) || (x === 2 && y === 1) || (x === 1 && y === 2));
+          const c = full ? (hi ? "#fecdd3" : edge ? "#be123c" : "#f43f5e") : (edge ? "#475569" : "#1e293b");
+          r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`;
+        }
+      });
+      if (withCrack) CRACK_CELLS.forEach(([x, y]) => { r += `<rect x="${x}" y="${y}" width="1" height="1" fill="#1c0a10"/>`; });
+      return `<svg viewBox="0 0 8 7" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${r}</svg>`;
+    }
+    let livesShown = -1;
+    function renderHearts() {
+      const chip = document.getElementById("hudLivesChip");
+      const row = document.getElementById("hudLives");
+      if (!chip || !row) return;
+      const on = runtime.mode === "infinite";
+      chip.classList.toggle("hidden", !on);
+      if (!on || livesShown === runtime.lives) return;
+      livesShown = runtime.lives;
+      let h = "";
+      for (let i = 0; i < MAX_LIVES; i++) h += `<span class="life-heart" data-i="${i}">${heartSvg(i < runtime.lives, false)}</span>`;
+      row.innerHTML = h;
+    }
+    function playLifeLostFx(i) {
+      const row = document.getElementById("hudLives");
+      const heart = row && row.querySelector(`.life-heart[data-i="${i}"]`);
+      if (!heart) return;
+      const full = heartSvg(true, false);
+      let shards = "";
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2 + 0.3, d = 14 + (k % 3) * 6;
+        shards += `<i class="shard" style="--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d + 8)}px;"></i>`;
+      }
+      heart.innerHTML = `<div class="half half-l">${full}</div><div class="half half-r">${full}</div><div class="crack">${heartSvg(true, true)}</div>${shards}`;
+      heart.classList.add("breaking");
+      window.setTimeout(() => { heart.classList.remove("breaking"); heart.innerHTML = heartSvg(false, false); }, 1150);
+      let fl = document.getElementById("lifeFlash");
+      if (!fl) { fl = document.createElement("div"); fl.id = "lifeFlash"; document.body.appendChild(fl); }
+      fl.classList.remove("show"); void fl.offsetWidth; fl.classList.add("show");
+      const bar = document.getElementById("topBar");
+      if (bar && !document.body.classList.contains("reduced-motion")) { bar.classList.remove("fx-shake"); void bar.offsetWidth; bar.classList.add("fx-shake"); window.setTimeout(() => bar.classList.remove("fx-shake"), 550); }
+    }
+    function updateLivesUi() { renderHearts(); }
+    function loseLife() {
+      if (runtime.mode !== "infinite") return false;
+      renderHearts(); // make sure the row exists at the pre-loss count
+      runtime.lives = Math.max(0, runtime.lives - 1);
+      livesShown = runtime.lives; // keep render passes from rebuilding mid-animation
+      playLifeLostFx(runtime.lives);
+      return runtime.lives <= 0;
+    }
+    function endRunOutOfLives() {
+      stopTimer();
+      const input = document.getElementById("guessInput");
+      const submitBtn = document.getElementById("submitDiveBtn");
+      if (input) input.disabled = true;
+      if (submitBtn) submitBtn.disabled = true;
+      window.setTimeout(() => { if (runtime.activeScreen === "diveScreen") finalizeRunAndOpenDebrief(); }, 1400);
+    }
+
     function stopTimer() {
       if (runtime.timerId) {
         clearInterval(runtime.timerId);
@@ -4808,6 +5253,7 @@ Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
       if (runtime.activeScreen !== "diveScreen" || runtime.isPromptResolved || runtime.isAnimatingDive) return;
       runtime.isTimedOut = true;
       audio.playErrorBuzz();
+      const outOfLives = loseLife();
 
       const input = document.getElementById("guessInput");
       const submitBtn = document.getElementById("submitDiveBtn");
@@ -4821,6 +5267,18 @@ Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
       if (lossStage) lossStage.classList.remove("hidden");
       if (finishBtn) finishBtn.classList.toggle("hidden", !(runtime.mode === "infinite" && runtime.runHistory.length > 0));
 
+      {
+        const adv = document.getElementById("timeoutAdvanceBtn");
+        const lt = lossStage && lossStage.querySelector(".mono");
+        if (outOfLives) {
+          if (adv) adv.classList.add("hidden");
+          if (finishBtn) finishBtn.classList.remove("hidden");
+          if (lt) lt.innerHTML = "TIME'S UP &bull; OUT OF LIVES";
+        } else {
+          if (adv) adv.classList.remove("hidden");
+          if (lt) lt.innerHTML = "TIME'S UP &bull; PROMPT LOST" + (runtime.mode === "infinite" ? " &bull; " + livesText() : "");
+        }
+      }
       runtime.runHistory.push({
         prompt: runtime.currentPrompt ? runtime.currentPrompt.prompt : "Prompt",
         speciesName: "Timed Out",
@@ -4918,6 +5376,7 @@ Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
       const scoreVal = document.getElementById("hudScoreValue");
       if (scoreVal) setText(scoreVal, `${runtime.runScore}`);
 
+      renderHearts();
       const modeName = document.getElementById("hudModeName");
       if (modeName) {
         modeName.textContent = runtime.mode === "snow" ? "SNOWY PINES" : runtime.mode === "infinite" ? "INFINITE DIVE" : "DAILY DIVE";
@@ -5362,6 +5821,7 @@ Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
       runtime.usedSpeciesIds = new Set();
       runtime.usedSpeciesNames = new Set();
       runtime.runHistory = [];
+      runtime.lives = MAX_LIVES;
       runtime.isAnimatingDive = false;
       runtime.isPromptResolved = false;
       runtime.isTimedOut = false;
@@ -5960,6 +6420,9 @@ Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
         if (event.key === "Escape" && hasOpenModal()) {
           event.preventDefault();
           closeAllModals();
+        } else if (event.key === "Escape" && runtime.activeScreen === "indexScreen") {
+          event.preventDefault();
+          setActiveScreen("menuScreen", "none");
         }
       });
 
@@ -5998,7 +6461,7 @@ Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
           depth: runtime.depthMeters, score: runtime.runScore,
           usedIds: Array.from(runtime.usedSpeciesIds), usedNames: Array.from(runtime.usedSpeciesNames),
           history: runtime.runHistory, resolved: Boolean(runtime.isPromptResolved),
-          timedOut: Boolean(runtime.isTimedOut), timeLeft: runtime.timeLeftSec
+          timedOut: Boolean(runtime.isTimedOut), timeLeft: runtime.timeLeftSec, lives: runtime.lives
         });
         try { window.localStorage.setItem(RUN_KEY, json); } catch (_) {}
         try { window.sessionStorage.setItem(RUN_KEY, json); } catch (_) {}
@@ -6028,6 +6491,8 @@ Greater Adjutant|Leptoptilos dubius|Ciconiidae|W|l|o|GwGg|I`.split("\n");
         runtime.usedSpeciesIds = new Set(Array.isArray(r.usedIds) ? r.usedIds : []);
         runtime.usedSpeciesNames = new Set(Array.isArray(r.usedNames) ? r.usedNames : []);
         runtime.runHistory = Array.isArray(r.history) ? r.history.slice(0, 5000) : [];
+        runtime.lives = (r.lives == null) ? MAX_LIVES : Math.max(0, Math.min(MAX_LIVES, Math.floor(Number(r.lives)) || 0));
+        if (r.mode === "infinite" && r.timedOut && runtime.lives < MAX_LIVES) runtime.lives += 1; // the timeout is re-applied below
         runtime.isAnimatingDive = false;
         runtime.isPromptResolved = false;
         runtime.isTimedOut = false;
