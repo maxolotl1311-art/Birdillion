@@ -727,20 +727,33 @@
     }
 
     #birdAvatarStage.diving-suspense {
-      animation: suspensePlunge 1.6s cubic-bezier(0.32, 0.02, 0.68, 0.98) forwards;
+      animation: pixelDive 1.45s linear forwards;
     }
 
-    @keyframes suspensePlunge {
-      0% { transform: translate(-50%, -50%) scale(1.08) rotate(0deg); }
-      25% { transform: translate(-58%, -28%) scale(1.18) rotate(-14deg); }
-      55% { transform: translate(-42%, -8%) scale(1.24) rotate(12deg); }
-      80% { transform: translate(-52%, 8%) scale(1.16) rotate(-5deg); }
-      100% { transform: translate(-50%, -50%) scale(1.08) rotate(0deg); }
+    /* Wind-up (rise + crouch) -> tuck and plunge nose-down -> pull-up flare -> settle */
+    @keyframes pixelDive {
+      0%   { transform: translate(-50%, -50%) scale(1.08, 1.08) rotate(0deg); animation-timing-function: ease-out; }
+      12%  { transform: translate(-50%, -50%) scale(1.2, 0.9) rotate(0deg); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6); }
+      26%  { transform: translate(-50%, calc(-50% + 5vh)) scale(0.9, 1.3) rotate(178deg); animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.5); }
+      64%  { transform: translate(-50%, calc(-50% + 20vh)) scale(0.78, 1.7) rotate(180deg); animation-timing-function: linear; }
+      80%  { transform: translate(-50%, calc(-50% + 22vh)) scale(0.78, 1.7) rotate(182deg); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+      92%  { transform: translate(-50%, calc(-50% + 4vh)) scale(1.25, 0.9) rotate(352deg); animation-timing-function: ease-out; }
+      100% { transform: translate(-50%, -50%) scale(1.08, 1.08) rotate(360deg); }
     }
+
+    /* Ghost afterimage trail behind the diving bird */
+    #birdAvatarStage.diving-suspense::after {
+      content: ""; position: absolute; left: 50%; top: -120%; width: 14px; height: 160%;
+      margin-left: -7px; opacity: 0; pointer-events: none;
+      background: repeating-linear-gradient(180deg, rgba(255,255,255,.7) 0 8px, transparent 8px 20px);
+      animation: diveTrail 1.45s linear forwards;
+    }
+    @keyframes diveTrail { 0%, 22% { opacity: 0; } 32%, 66% { opacity: .55; } 80%, 100% { opacity: 0; } }
 
     .bird-idle-bob {
       animation: birdBob 2.6s ease-in-out infinite;
     }
+    #birdAvatarStage.diving-suspense .bird-idle-bob { animation: none; }
 
     @keyframes birdBob {
       0%, 100% { transform: translateY(0px); }
@@ -754,8 +767,59 @@
     }
 
     #birdAvatarStage.diving-suspense .bird-wing-pixel {
-      animation: wingBeatFast 0.14s steps(2, end) infinite alternate;
+      animation: wingDive 1.45s steps(6, end) forwards;
     }
+
+    @keyframes wingDive {
+      0%   { transform: translateY(-1px) scaleY(1.12); }
+      14%  { transform: translateY(-3px) scaleY(1.25); }
+      24%, 70% { transform: translateY(0) scaleY(0.12); }
+      86%  { transform: translateY(-3px) scaleY(1.3); }
+      100% { transform: translateY(0) scaleY(1); }
+    }
+
+
+    /* ---- Rarity pop-up (Krillion-style) + exclusive One in a Birdillion reveal ---- */
+    #rarityPop { position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; display: flex; align-items: center; justify-content: center; contain: strict;
+      background: rgba(4, 8, 14, 0.5); animation: rpDimIn .25s ease-out both, rpDimOut .4s ease-in var(--d, 2s) forwards; }
+    #rarityPop .rp-band { position: absolute; left: 0; right: 0; top: 50%; height: 190px; margin-top: -95px;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--c) 22%, #05080d) 0%, #05080d 50%, color-mix(in srgb, var(--c) 22%, #05080d) 100%); opacity: .94;
+      border-top: 4px solid var(--c); border-bottom: 4px solid var(--c); transform-origin: center; animation: rpBandOpen .4s ease-out both, rpBandClose .4s ease-in var(--d, 2s) forwards; }
+    #rarityPop .rp-banner { position: relative; text-align: center; font-family: var(--font-pixel); color: var(--c);
+      animation: rpPop var(--d, 2s) cubic-bezier(0.2, 0.9, 0.3, 1) both; padding: 0 12px; }
+    #rarityPop .rp-tag { font-size: 11px; letter-spacing: 4px; color: #fff; text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000; }
+    #rarityPop .rp-name { display: block; margin: 12px 0; font-size: clamp(20px, 5.4vw, 46px); line-height: 1.2; text-transform: uppercase;
+      text-shadow: -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 6px 0 #000, 0 0 18px color-mix(in srgb, var(--c) 70%, transparent); }
+    #rarityPop .rp-pips { font-size: clamp(14px, 3vw, 22px); letter-spacing: 8px; text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000; }
+    #rarityPop .rp-pips .off { opacity: .25; }
+    @keyframes rpPop { 0% { transform: scale(0.2); opacity: 0; } 12% { transform: scale(1.3); opacity: 1; } 20% { transform: scale(0.94); } 28% { transform: scale(1); }
+      82% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.06) translateY(-18px); opacity: 0; } }
+    @keyframes rpBandOpen { 0% { transform: scaleY(0); opacity: 0; } 55% { transform: scaleY(1.1); opacity: 1; } 100% { transform: scaleY(1); opacity: 1; } }
+    @keyframes rpBandClose { 0% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(0); opacity: 0; } }
+
+    /* Exclusive: One in a Birdillion */
+    #rarityPop.rp-legend { --d: 3.2s; background: radial-gradient(circle at 50% 50%, rgba(30,18,0,.55), rgba(6,3,0,.82)); }
+    @keyframes rpDimIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+    @keyframes rpDimOut { 0% { opacity: 1; } 100% { opacity: 0; } }
+    #rarityPop .rp-rays { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax;
+      background: repeating-conic-gradient(from 0deg, rgba(255,210,63,.34) 0 6deg, transparent 6deg 18deg);
+      -webkit-mask-image: radial-gradient(circle, #000 0, transparent 38%); mask-image: radial-gradient(circle, #000 0, transparent 38%);
+      animation: rpSpin 6s linear infinite; }
+    @keyframes rpSpin { to { transform: rotate(360deg); } }
+    #rarityPop .rp-flash { position: absolute; inset: 0; background: #fff8d6; opacity: 0; animation: rpFlash 0.7s ease-out both; }
+    @keyframes rpFlash { 0% { opacity: 0.95; } 100% { opacity: 0; } }
+    #rarityPop.rp-legend .rp-name { font-size: clamp(22px, 6.6vw, 58px);
+      color: #fff; -webkit-text-fill-color: #fff;
+      filter: drop-shadow(3px 0 0 #000) drop-shadow(-3px 0 0 #000) drop-shadow(0 3px 0 #000) drop-shadow(0 -3px 0 #000) drop-shadow(0 0 14px rgba(255,210,63,.8)); }
+    @keyframes rpShine { to { background-position: -250% 0; } }
+    #rarityPop .rp-conf { position: absolute; top: -14px; width: 8px; height: 8px; animation: rpFall linear both; }
+    @keyframes rpFall { 0% { transform: translate3d(0, 0, 0) rotate(0); opacity: 1; } 100% { transform: translate3d(var(--sx), 112vh, 0) rotate(var(--r)); opacity: 0.9; } }
+    body.reduced-motion #rarityPop .rp-banner, body.reduced-motion #rarityPop .rp-band, body.reduced-motion #rarityPop { animation: none !important; }
+    body.reduced-motion #rarityPop .rp-rays, body.reduced-motion #rarityPop .rp-conf, body.reduced-motion #rarityPop .rp-flash { display: none; }
+
+    /* Pixel speed-line / burst canvas for the dive */
+    #diveFxCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 7; pointer-events: none; image-rendering: pixelated; }
+    body.reduced-motion #diveFxCanvas { display: none; }
 
     @keyframes wingBeat {
       0% { transform: translateY(0px) scaleY(1); }
@@ -2662,7 +2726,7 @@
         emoji: "\u{1F7E9}",
         meters: 180,
         points: 80,
-        color: "#f2be54",
+        color: "#52b788",
         comment: "A crisp flockling sighting\u2014gliding below the treetops."
       },
       MURMURATION: {
@@ -2671,7 +2735,7 @@
         emoji: "\u{1F7E6}",
         meters: 420,
         points: 180,
-        color: "#52b788",
+        color: "#4da3ff",
         comment: "Joining a shifting murmuration through the boughs!"
       },
       CANOPY_DEEP_CUT: {
@@ -2680,7 +2744,7 @@
         emoji: "\u{1F7EA}",
         meters: 760,
         points: 340,
-        color: "#78b4d8",
+        color: "#b57bff",
         comment: "A true canopy deep cut\u2014plunging into shaded lower strata!"
       },
       ONE_IN_A_BIRDLLION: {
@@ -2689,7 +2753,7 @@
         emoji: "\u{1F7E8}",
         meters: 1180,
         points: 600,
-        color: "#e06c75",
+        color: "#ffd23f",
         comment: "One in a Birdllion! An extraordinary expedition find!"
       }
     };
@@ -3924,12 +3988,165 @@ Sword-billed Hummingbird|Ensifera ensifera|Trochilidae|R|t|o|nwnk|beak;T`.split(
     Object.entries({ owl: "Strigidae Tytonidae", raptor: "Accipitridae Falconidae Pandionidae Cathartidae", duck: "Anatidae Gaviidae", heron: "Ardeidae Gruidae Threskiornithidae Phoenicopteridae Balaenicipitidae", wader: "Scolopacidae Charadriidae Recurvirostridae", gull: "Laridae Sulidae Pelecanidae", puffin: "Alcidae", hummer: "Trochilidae", wood: "Picidae", corvid: "Corvidae", dove: "Columbidae Trogonidae", swallow: "Hirundinidae Apodidae", game: "Phasianidae", parrot: "Psittacidae Psittaculidae Cacatuidae Strigopidae", toucan: "Ramphastidae Bucerotidae", penguin: "Spheniscidae", kingfisher: "Alcedinidae", flight: "Struthionidae Dromaiidae Casuariidae Apterygidae" }).forEach(([k, v]) => v.split(" ").forEach((f) => (FA[f] = k)));
     Object.assign(FA, window.__FA_EXTRA);
     const FEAT = { "Northern Cardinal": "crest;mask=#111827", "Blue Jay": "crest;bar=#ffffff;throat=#e0e7ff", "Bald Eagle": "cap=#ffffff", "Great Horned Owl": "crest", "Pileated Woodpecker": "crest;cap=#dc2626", "Cedar Waxwing": "crest;mask=#111827", "Tufted Titmouse": "crest", "Black-capped Chickadee": "cap=#111827;throat=#111827", "American Goldfinch": "cap=#111827", "Ruby-throated Hummingbird": "throat=#dc2626", "Painted Bunting": "cap=#2563eb;throat=#dc2626", "Red-winged Blackbird": "bar=#dc2626", "Wood Duck": "crest;cap=#166534", "Mallard Duck": "cap=#166534", "Canada Goose": "cap=#111827;throat=#f8fafc", "Peregrine Falcon": "cap=#1e293b", "Atlantic Puffin": "cap=#f8fafc", "Great Blue Heron": "crest", "Sandhill Crane": "cap=#dc2626", "Barn Swallow": "throat=#c2410c;forked", "Common Loon": "cap=#111827;bar=#ffffff", "Eastern Bluebird": "throat=#fdba74", "Snowy Owl": "", "Roseate Spoonbill": "" };
+    // ---- Dedicated hawk & falcon sprites (own shapes, recolored per species) ----
+    const HF = {
+      "Peregrine Falcon": "back=#4a5a70 wing=#3b4a5e tail=#4a5a70 cap=#1e293b malar=#0f172a cheek=#f1f5f9 belly=#eef2f7 pat=bar pc=#7b8798 tb=#2a3445",
+      "Gyrfalcon": "back=#a3b1c2 wing=#7b8798 tail=#a3b1c2 cap=#c3cdd9 malar=#8a97a8 cheek=#f8fafc belly=#f8fafc pat=streak pc=#7b8798 tb=#7b8798",
+      "American Kestrel": "back=#c2410c wing=#7c93b3 tail=#c2410c cap=#7c93b3 crown=#c2410c malar=#111827 malar2=#111827 cheek=#f8fafc belly=#fde7c3 pat=spot pc=#111827 tb=#111827 tt=#f8fafc spots=#1e293b slim=1 eye=#0a0a12",
+      "Merlin": "back=#4b5a70 wing=#3b4a5e tail=#4b5a70 cap=#4b5a70 malar=#6b4a2b cheek=#f1e2c8 belly=#ead2ac pat=streak pc=#7a4a1e tb=#e8e0d0 tt=#f1f5f9",
+      "Crested Caracara": "back=#2b2420 wing=#1f1a17 tail=#f8fafc cap=#111827 crest=1 face=#f2703a cheek=#f2703a belly=#f1e8dc throat=#f8fafc pat=bar pc=#3a2f28 tb=#111827 tt=#111827 bill=#bfd0df cere=#f2703a lg=5 bib=#2b2420 wtip=#f8fafc",
+      "Prairie Falcon": "back=#a07b52 wing=#7d5a38 tail=#8b6a45 cap=#8b6a45 malar=#5a3b1f cheek=#f6ead2 belly=#fbf1da pat=spot pc=#78350f tb=#5a3b1f tt=#f6ead2",
+      "Aplomado Falcon": "back=#5f6f86 wing=#475569 tail=#475569 cap=#475569 brow=#f8fafc malar=#1f2937 cheek=#f8fafc belly=#f1dcc0 pat=band pc=#1f2937 thigh=#c2681f tb=#e5e7eb tt=#f8fafc",
+      "Common Kestrel": "back=#b45309 wing=#a24a0c tail=#94a3b8 cap=#94a3b8 malar=#1f2937 cheek=#e2e8f0 belly=#e3b985 pat=streak pc=#78350f tb=#1f2937 tt=#f8fafc spots=#451a03 slim=1",
+      "Eurasian Hobby": "back=#4b5a70 wing=#38465a tail=#4b5a70 cap=#1e293b malar=#0f172a cheek=#f8fafc belly=#f8fafc pat=streak pc=#1f2937 thigh=#c2410c tb=#38465a",
+      "Orange-breasted Falcon": "back=#1f2937 wing=#111827 tail=#111827 cap=#111827 malar=#0a0a12 cheek=#fdba74 belly=#f2842f pat=bar pc=#111827 throat=#fdba74 tb=#374151 tt=#374151",
+      "Red-tailed Hawk": "back=#6b3a17 wing=#7c4420 tail=#c2410c head=#6b3a17 belly=#fbeccd pat=band pc=#5b2a0e tb=#a8340a tt=#f1c9a0 patch=#a05a2a bill=#475569 brow=#3b1d0a eye=#3b1d0a",
+      "Cooper's Hawk": "back=#4b5a70 wing=#3f4d63 tail=#4b5a70 cap=#1e293b belly=#f4dcc2 pat=bar pc=#c2410c tb=#1e293b tt=#f8fafc eye=#dc2626 bill=#475569",
+      "Sharp-shinned Hawk": "back=#5b6b82 wing=#4b5a70 tail=#5b6b82 cap=#475569 belly=#f4dcc2 pat=bar pc=#c2410c tb=#1e293b tt=#f8fafc eye=#f59e0b slim=1 bill=#475569",
+      "Northern Harrier": "back=#a3b1c2 wing=#94a3b8 tail=#a3b1c2 head=#a3b1c2 cheek=#cbd5e1 belly=#f8fafc pat=spot pc=#c9a27a tb=#64748b tt=#f8fafc wtip=#111827 slim=1 eye=#f5c518 bill=#334155",
+      "Northern Goshawk": "back=#5b6b82 wing=#475569 tail=#5b6b82 cap=#1e293b brow=#f8fafc belly=#cfd8e3 pat=bar pc=#64748b tb=#1e293b eye=#ea580c bill=#475569",
+      "Red-shouldered Hawk": "back=#4a3320 wing=#3b2a1a tail=#1f1a17 head=#8a5a2b belly=#c8661f pat=bar pc=#f8fafc patch=#c2410c spots=#f8fafc tb=#f8fafc tt=#f8fafc bill=#475569 eye=#3b1d0a",
+      "Broad-winged Hawk": "back=#6b3a17 wing=#5b3010 tail=#1f1a17 belly=#f8fafc pat=bar pc=#b45309 tb=#f8fafc tt=#f8fafc bill=#475569 eye=#3b1d0a",
+      "Swainson's Hawk": "back=#4a3320 wing=#4a3320 tail=#6b6258 head=#4a3320 bib=#4a3320 belly=#f8fafc pat=none tb=#3b2a1a tt=#e5e7eb bill=#475569 eye=#3b1d0a",
+      "Rough-legged Hawk": "back=#6b4a2b wing=#5b3a1e tail=#f8fafc head=#e6d6b8 belly=#f8fafc pat=band pc=#3b2a1a tb=#3b2a1a tt=#f8fafc feathered=1 bill=#475569 eye=#3b1d0a spots=#cdb48a",
+      "Ferruginous Hawk": "back=#b4631f wing=#a2561a tail=#f1e6d4 head=#e6d6b8 belly=#f8fafc pat=none thigh=#b4631f tb=#d8c4a6 tt=#f8fafc bill=#475569 cere=#facc15 eye=#3b1d0a feathered=1",
+      "Harris's Hawk": "back=#3b2410 wing=#3b2410 tail=#1f1a17 head=#3b2410 belly=#3b2410 pat=none thigh=#c2681f patch=#c2681f tb=#f8fafc tt=#f8fafc bill=#475569 cere=#facc15 lg=4 eye=#3b1d0a",
+      "Zone-tailed Hawk": "back=#2a2f3a wing=#1f2430 tail=#1f2430 head=#2a2f3a belly=#2a2f3a pat=none tb=#e5e7eb tt=#f8fafc bill=#475569 cere=#facc15 slim=1",
+      "Gray Hawk": "back=#8a99ad wing=#6f7f95 tail=#1f2937 belly=#f1f5f9 pat=bar pc=#c3cdd9 tb=#f8fafc tt=#f8fafc bill=#475569 cere=#f59e0b eye=#3b1d0a",
+      "Short-tailed Hawk": "back=#1f2937 wing=#111827 tail=#374151 cap=#111827 belly=#f8fafc pat=none tb=#111827 tt=#e5e7eb bill=#475569 cere=#facc15 slim=1",
+      "White-tailed Hawk": "back=#6f7f95 wing=#5b6b82 tail=#f8fafc head=#6f7f95 belly=#f8fafc pat=none patch=#b4631f tb=#111827 tt=#f8fafc bill=#475569 cere=#facc15 lg=4",
+      "Common Black Hawk": "back=#2a2f3a wing=#1f2430 tail=#1f2430 head=#2a2f3a belly=#2a2f3a pat=none tb=#f8fafc tt=#f8fafc bill=#475569 cere=#fbbf24 lg=5",
+      "Common Buzzard": "back=#6b4a2b wing=#5b3a1e tail=#7a5a3c head=#6b4a2b belly=#e6d6b8 pat=band pc=#5b3a1e tb=#4a3320 tt=#d8c4a6 bill=#475569 eye=#3b1d0a",
+      "Eurasian Sparrowhawk": "back=#64748b wing=#556275 tail=#64748b cap=#475569 cheek=#e08a4a belly=#f6e3cc pat=bar pc=#d9792b tb=#1e293b tt=#f8fafc eye=#f59e0b slim=1 bill=#475569"
+    };
+    const HFP = {};
+    function hawkFalconSpec(sp) {
+      if (HFP[sp.name]) return HFP[sp.name];
+      const o = {};
+      String(HF[sp.name] || "").split(" ").forEach((p) => { if (p) { const i = p.indexOf("="); o[p.slice(0, i)] = p.slice(i + 1); } });
+      return (HFP[sp.name] = o);
+    }
+    function raptorKind(sp) {
+      const n = sp.name || "";
+      if (sp.family === "Falconidae") return "falcon";
+      if (sp.family === "Accipitridae" && /Hawk|Harrier|Buzzard/.test(n) && !/Eagle/.test(n)) return "hawk";
+      return null;
+    }
+    function renderRaptorSprite(sp, kind, sizePx, flying) {
+      const pal = sp.palette || { body: "#78350f", belly: "#fef3c7", wing: "#9a3412", beak: "#facc15" };
+      const o = hawkFalconSpec(sp), fal = kind === "falcon", slim = !!o.slim;
+      const mx = (h, t) => {
+        if (typeof h !== "string" || !/^#[0-9a-f]{6}$/i.test(h)) return h;
+        const n = parseInt(h.slice(1), 16), f = t < 0 ? 0 : 255, a = Math.abs(t), c = (v) => Math.round(v + (f - v) * a);
+        return "#" + [c(n >> 16), c((n >> 8) & 255), c(n & 255)].map((v) => v.toString(16).padStart(2, "0")).join("");
+      };
+      const back = o.back || pal.body, wingC = o.wing || pal.wing, belly = o.belly || pal.belly, headC = o.head || back;
+      const tailC = o.tail || mx(wingC, -0.05), tb = o.tb === "none" ? null : (o.tb || mx(tailC, -0.35)), tt = o.tt || mx(tailC, 0.35);
+      const eyeC = o.eye || "#1a1008", billC = o.bill || "#475569", cereC = o.cere || "#facc15", legC = o.leg || "#f2c230";
+      const rx = fal ? 8 : 10, ry = (fal ? 6 : 7) - (slim && !fal ? 1 : 0), hr = fal ? 4 : 5;
+      const tl = fal ? 11 : (slim ? 13 : 11), bl = fal ? 3 : 5, tipX = fal ? 7 : 4;
+      const W = 46, H = 42, cx = 21, cy = 22;
+      const hx = cx + rx - (fal ? 1 : 2), hy = cy - ry - (fal ? 0 : 1);
+      const g = Array.from({ length: H }, () => Array(W).fill(null)), wg = new Set();
+      const P = (x, y, c) => { if (y >= 0 && y < H && x >= 0 && x < W) g[y][x] = c; };
+      const E = (x0, y0, ax, ay, fn) => { for (let y = Math.floor(y0 - ay); y <= y0 + ay; y++) for (let x = Math.floor(x0 - ax); x <= x0 + ax; x++) { const dx = (x - x0) / ax, dy = (y - y0) / ay; if (dx * dx + dy * dy <= 1) P(x, y, fn(x, y, dy)); } };
+      const sh = (c, dy, x, y) => mx(c, dy < -0.5 ? 0.2 : dy < -0.15 ? 0.09 : dy > 0.55 ? -0.22 : dy > 0.25 ? ((x + y) & 1 ? -0.1 : 0) : 0);
+      // tail (fan for hawks, narrow for falcons) with bands and a pale tip
+      for (let i = 0; i < tl; i++) {
+        const x = cx - rx + 3 - i, top = cy + ((i * 2) >> 2) - 1, bot = top + (fal ? 2 : slim ? 2 + (i >> 4) : 2 + Math.min(2, i >> 2));
+        for (let y = top; y <= bot; y++) {
+          let c = mx(tailC, y === bot ? -0.18 : y === top ? 0.08 : 0);
+          if (tb && i % 4 === 2) c = tb;
+          if (i === tl - 1) c = tt;
+          P(x, y, c);
+        }
+      }
+      // legs
+      const lg = o.lg ? +o.lg : 2;
+      if (flying) {
+        for (let x = cx - 1; x <= cx + 3; x++) P(x, cy + ry + 1, legC); P(cx + 4, cy + ry + 1, "#2b2b33"); P(cx + 2, cy + ry + 2, legC);
+      } else for (const x of [cx - 1, cx + 3]) {
+        for (let i = 0; i <= lg; i++) P(x, cy + ry + i, o.feathered && i < lg ? belly : legC);
+        P(x + 1, cy + ry + lg, legC); P(x + 2, cy + ry + lg, "#2b2b33");
+      }
+      // body with breast / belly pattern
+      E(cx, cy, rx, ry, (x, y, dy) => {
+        let c = back;
+        const chest = x > cx + rx * 0.3 && dy > -0.5, under = dy > -0.05 && x > cx - rx * 0.78;
+        if (chest || under) {
+          c = belly;
+          const pat = o.pat || "none", pc = o.pc || mx(back, 0.1);
+          if (pat === "streak" && x > cx - rx * 0.5 && y % 2 === 0 && (x + (y >> 1)) % 3 === 0) c = pc;
+          else if (pat === "bar" && x > cx - rx * 0.5 && dy > -0.3 && y % 3 === 0 && (x + y) % 5 !== 0) c = pc;
+          else if (pat === "spot" && x > cx - rx * 0.5 && y % 2 === 0 && (x + y * 2) % 5 === 0) c = pc;
+          else if (pat === "band" && dy > 0.12 && dy < 0.7 && x > cx - rx * 0.55 && (((x + y) & 1) || dy < 0.45)) c = pc;
+        }
+        if (o.bib && x > cx + rx * 0.35 && dy > -0.6 && dy < 0.45) c = o.bib;
+        return sh(c, dy, x, y);
+      });
+      if (o.thigh) E(cx + 2, cy + ry - 1, 3, 2, (x, y, dy) => sh(o.thigh, dy, x, y));
+      const u = g.map((r) => r.slice());
+      // folded wing; long pointed tips cross over the tail (longer on falcons)
+      const wx = cx - 2, wy = cy - 1, wa = Math.round(rx * 0.7), wb = Math.round(ry * 0.52);
+      E(wx, wy, wa, wb, (x, y, dy) => {
+        wg.add(x + "," + y);
+        let c = wingC;
+        if (o.patch && x > wx + wa * 0.15 && dy < 0.1) c = o.patch;
+        else if (o.spots && ((x * 2 + y * 3) % 5 === 0) && dy < 0.35) c = o.spots;
+        else if (dy < -0.35) c = mx(wingC, 0.12);
+        else if (dy > 0.4) c = mx(wingC, -0.22);
+        else if ((x + y) & 1) c = mx(wingC, -0.06);
+        return c;
+      });
+      for (let k = 1; k <= tipX; k++) for (const d of [1, 2]) { const x = wx - wa - k + 1, yy = wy + d + (k >> 1); if (d === 2 && k > tipX - 1) continue; P(x, yy, o.wtip ? (k >= tipX - 1 ? o.wtip : mx(wingC, -0.3)) : mx(wingC, -0.3)); wg.add(x + "," + yy); }
+      // head
+      E(hx, hy, hr, hr, (x, y, dy) => {
+        let c = headC;
+        if (o.cap && y <= hy - hr * 0.2) c = o.cap;
+        if (o.crown && y <= hy - hr * 0.55 && x <= hx) c = o.crown;
+        if (o.cheek && y > hy - hr * 0.2 && y < hy + hr * 0.55 && x >= hx - 1) c = o.cheek;
+        if (o.face && Math.hypot(x - (hx + 2), y - hy) <= 2.6) c = o.face;
+        if (y >= hy + hr * 0.55 && x >= hx - 1) c = o.throat || belly;
+        return sh(c, dy, x, y);
+      });
+      if (o.crest) for (const [dx, dy] of [[-1, -1], [-2, -1], [-3, -1], [-2, -2], [-3, -2], [-4, -2], [-4, -1]]) P(hx + dx, hy - hr + dy + 1, o.cap || headC);
+      // face markings: falcon moustache (malar) stripe, hawk scowling brow
+      if (o.malar) for (const [dx, dy] of [[2, 1], [2, 2], [1, 2], [1, 3]]) P(hx + dx, hy + dy, o.malar);
+      if (o.malar2) for (const [dx, dy] of [[-1, -1], [-1, 0], [-1, 1]]) P(hx + dx, hy + dy, o.malar2);
+      if (!fal) { const bc = o.brow || mx(headC, -0.45); for (let x = hx + 1; x <= hx + hr - 1; x++) P(x, hy - 2, bc); if (o.brow === "#f8fafc") for (let x = hx - 3; x <= hx; x++) P(x, hy - 2, o.brow); }
+      P(hx + 2, hy - 1, eyeC); if (!fal && o.eye && o.eye !== "#3b1d0a" && o.eye !== "#1a1008") P(hx + 3, hy - 1, mx(eyeC, -0.2));
+      // hooked beak with a coloured cere
+      const bx = hx + hr - 1;
+      for (let i = 0; i < bl; i++) {
+        const last = i === bl - 1;
+        for (let k = 0; k < (fal ? 2 : 3); k++) {
+          const yy = hy + k - (fal ? 0 : 0);
+          if (last && k === 0) continue;
+          if (last && !fal && k === 2) { P(bx + i, yy, mx(billC, -0.25)); continue; }
+          if (i === 0) { P(bx + i, yy, cereC); continue; }
+          if (!fal && k === 2 && i < bl - 2) continue;
+          P(bx + i, yy, k === 0 ? mx(billC, 0.18) : billC);
+        }
+        if (last && fal) P(bx + i, hy + 2, mx(billC, -0.25));
+      }
+      const N = g.map((r) => r.slice());
+      for (let y = 0; y < H; y++) { const row = g[y], up = g[y - 1], dn = g[y + 1]; for (let x = 0; x < W; x++) if (!row[x] && ((x + 1 < W && row[x + 1]) || (x > 0 && row[x - 1]) || (dn && dn[x]) || (up && up[x]))) N[y][x] = "#16121f"; }
+      let x0 = W, y0 = H, x1 = 0, y1 = 0;
+      N.forEach((r, y) => r.forEach((c, x) => { if (c) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }));
+      const bw = x1 - x0 + 1, bh2 = y1 - y0 + 1, s = Math.max(bw, bh2) + 2, vx = x0 - (s - bw) / 2, vy = y0 - (s - bh2) / 2;
+      const runs = (grid) => { let out = ""; grid.forEach((r, y) => { let x = 0; while (x < W) { const c = r[x]; if (!c) { x++; continue; } let e = x; while (e + 1 < W && r[e + 1] === c) e++; out += `<rect x="${x}" y="${y}" width="${e - x + 1}" height="1" fill="${c}"/>`; x = e + 1; } }); return out; };
+      const base = runs(N.map((r, y) => r.map((c, x) => (wg.has(x + "," + y) ? u[y][x] : c))));
+      const wing = runs(N.map((r, y) => r.map((c, x) => (wg.has(x + "," + y) ? c : null))));
+      return `<svg width="${sizePx}" height="${sizePx}" viewBox="${vx} ${vy} ${s} ${s}" shape-rendering="crispEdges" aria-hidden="true">${base}<g class="bird-wing-pixel">${wing}</g></svg>`;
+    }
     const SPC = {};
     function renderPixelBirdSvg(species, sizePx = 80, flying = false) {
       const sp = species || STARTER_WRENLING;
       const pal = sp.palette || { body: "#b45309", belly: "#fde68a", wing: "#78350f", beak: "#f59e0b" };
       const key = (sp.id || sp.name) + "|" + sizePx + (flying ? "|f" : "");
       if (SPC[key]) return SPC[key];
+      const rk = raptorKind(sp);
+      if (rk) return (SPC[key] = renderRaptorSprite(sp, rk, sizePx, flying));
       const tr = sp.spriteTraits || computeDeterministicSpriteTraits(sp.id || sp.name, sp.family || "", sp.tags || [], pal);
       let ar = FA[sp.family] || "song";
       if (/Toucan|Hornbill/.test(sp.name)) ar = "toucan";
@@ -5417,7 +5634,7 @@ Sword-billed Hummingbird|Ensifera ensifera|Trochilidae|R|t|o|nwnk|beak;T`.split(
       if (idxScreenCount) idxScreenCount.textContent = formatIndexCount(appState.discoveredIds.length);
 
       const track = document.getElementById("forestCameraTrack");
-      if (track) {
+      if (track && !runtime.isAnimatingDive) {
         const offsetPx = computeCameraOffsetPx(runtime.depthMeters);
         track.style.transform = `translate3d(0, -${offsetPx}px, 0)`;
       }
@@ -5602,7 +5819,7 @@ Sword-billed Hummingbird|Ensifera ensifera|Trochilidae|R|t|o|nwnk|beak;T`.split(
               <div>
                 <div style="font-size:12px;color:#9fb4c3;">#${i + 1} \u2022 ${escapeHtml(item.prompt)}</div>
                 <div style="font-size:14px;font-weight:800;color:#eef5f9;margin-top:2px;">
-                  ${escapeHtml(item.speciesName)} <span class="mono" style="font-size:12px;color:#f2be54;">(${escapeHtml(item.tierLabel)})</span>
+                  ${escapeHtml(item.speciesName)} <span class="mono" style="font-size:12px;color:${(Object.values(TIER_DEFS).find((t) => t.label === item.tierLabel) || { color: "#f2be54" }).color};">(${escapeHtml(item.tierLabel)})</span>
                 </div>
               </div>
               <div class="mono" style="font-size:13px;font-weight:800;color:#78b4d8;">
@@ -5854,6 +6071,61 @@ Sword-billed Hummingbird|Ensifera ensifera|Trochilidae|R|t|o|nwnk|beak;T`.split(
       if (input && !input.disabled) input.focus();
     }
 
+    // ---- Dive FX: pixel speed lines during the plunge, leaf-and-spark burst on the pull-up ----
+    function playDiveFx(color, big) {
+      if (document.body.classList.contains("reduced-motion")) return;
+      const old = document.getElementById("diveFxCanvas");
+      if (old) old.remove();
+      const PX = 3, cv = document.createElement("canvas");
+      cv.id = "diveFxCanvas";
+      const W = Math.ceil(window.innerWidth / PX), H = Math.ceil(window.innerHeight / PX);
+      cv.width = W; cv.height = H;
+      document.body.appendChild(cv);
+      const ctx = cv.getContext("2d");
+      const DUR = 1450, birdX = W / 2, birdY = Math.round(H * 0.34);
+      const lines = Array.from({ length: 46 }, () => ({
+        x: Math.floor(Math.random() * W), y: Math.random() * H,
+        len: 6 + Math.floor(Math.random() * 18), sp: 0.6 + Math.random() * 1.1,
+        c: Math.random() < 0.25 ? "#ffffff" : "#bfe6f7"
+      }));
+      const sparks = Array.from({ length: big ? 34 : 22 }, (_, i) => {
+        const a = Math.random() * Math.PI * 2, v = 0.9 + Math.random() * 2.4;
+        return { x: birdX, y: birdY, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.8,
+          c: i % 3 === 0 ? "#ffffff" : i % 3 === 1 ? color : "#52b788", s: 1 + (Math.random() < 0.3 ? 1 : 0) };
+      });
+      const t0 = performance.now();
+      (function frame(now) {
+        const t = (now - t0) / DUR;
+        if (t >= 1 || !cv.isConnected) { cv.remove(); return; }
+        ctx.clearRect(0, 0, W, H);
+        const power = t < 0.2 ? 0 : t < 0.38 ? (t - 0.2) / 0.18 : t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.14);
+        if (power > 0) {
+          for (const l of lines) {
+            l.y -= (4 + l.sp * 14) * power;
+            if (l.y + l.len < 0) { l.y = H + Math.random() * 20; l.x = Math.floor(Math.random() * W); }
+            ctx.globalAlpha = 0.18 + 0.5 * power;
+            ctx.fillStyle = l.c;
+            ctx.fillRect(l.x, Math.floor(l.y), 1, Math.floor(l.len * (0.4 + power)));
+          }
+          // soft tunnel vignette to sell the speed
+          const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.85);
+          g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(5,20,30," + (0.35 * power) + ")");
+          ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        }
+        if (t > 0.6) {
+          const k = (t - 0.6) / 0.4;
+          for (const p of sparks) {
+            p.x += p.vx * 1.6; p.y += p.vy * 1.6; p.vy += 0.07;
+            ctx.globalAlpha = Math.max(0, 1 - k);
+            ctx.fillStyle = p.c;
+            ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.s, p.s);
+          }
+        }
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(frame);
+      })(t0);
+    }
+
     function commitValidDive(species) {
       stopTimer();
       runtime.isAnimatingDive = true;
@@ -5882,10 +6154,24 @@ Sword-billed Hummingbird|Ensifera ensifera|Trochilidae|R|t|o|nwnk|beak;T`.split(
         void stage.offsetWidth;
         if (!document.body.classList.contains("reduced-motion")) {
           stage.classList.add("diving-suspense");
+          playDiveFx(tier.color || "#f2be54", tier.id === "ONE_IN_A_BIRDLLION");
+          try { audio.playDiveWhoosh(); } catch (_) {}
         }
       }
 
       renderDiveScreen();
+      const diveTrack = document.getElementById("forestCameraTrack");
+      if (diveTrack) {
+        const targetPx = computeCameraOffsetPx(runtime.depthMeters + meters);
+        if (document.body.classList.contains("reduced-motion")) {
+          diveTrack.style.transform = `translate3d(0, -${targetPx}px, 0)`;
+        } else {
+          // Start scrolling as the bird tucks in, so world and bird fall together
+          diveTrack.style.transition = "transform 1.05s cubic-bezier(0.5, 0, 0.3, 1) 0.28s";
+          diveTrack.style.transform = `translate3d(0, -${targetPx}px, 0)`;
+          window.setTimeout(() => { diveTrack.style.transition = ""; }, 1600);
+        }
+      }
 
       window.setTimeout(() => {
         runtime.depthMeters += meters;
@@ -5938,9 +6224,46 @@ Sword-billed Hummingbird|Ensifera ensifera|Trochilidae|R|t|o|nwnk|beak;T`.split(
 
         renderAll();
         playTierFx(tier);
-      }, 900);
+        showRarityPop(tier);
+      }, document.body.classList.contains("reduced-motion") ? 900 : 1450);
     }
 
+
+    let rarityPopToken = 0;
+    function showRarityPop(tier) {
+      const old = document.getElementById("rarityPop");
+      if (old) old.remove();
+      const keys = Object.keys(TIER_DEFS);
+      const rank = Math.max(0, keys.indexOf(tier.id)) + 1;
+      const legend = tier.id === "ONE_IN_A_BIRDLLION";
+      const dur = legend ? 3200 : 1900;
+      const box = document.createElement("div");
+      box.id = "rarityPop";
+      box.setAttribute("aria-hidden", "true");
+      box.style.setProperty("--c", tier.color);
+      box.style.setProperty("--d", (dur / 1000) + "s");
+      if (legend) box.classList.add("rp-legend");
+      const pips = Array.from({ length: keys.length }, (_, i) => `<span class="${i < rank ? "" : "off"}">\u25C6</span>`).join("");
+      let html = "";
+      if (legend) html += '<div class="rp-rays"></div><div class="rp-flash"></div>';
+      html += '<div class="rp-band"></div><div class="rp-banner"><div class="rp-tag">' + (legend ? "\u2605 LEGENDARY FIND \u2605" : "RARITY") + '</div><span class="rp-name"></span><div class="rp-pips">' + pips + '</div></div>';
+      box.innerHTML = html;
+      box.querySelector(".rp-name").textContent = tier.label;
+      if (legend && !document.body.classList.contains("reduced-motion")) {
+        const cols = ["#ffd23f", "#fff6bf", "#ffffff", "#f2a900"];
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < 70; i++) {
+          const c = document.createElement("div");
+          c.className = "rp-conf";
+          c.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % cols.length]};--sx:${Math.round((Math.random() - 0.5) * 160)}px;--r:${Math.round(Math.random() * 720)}deg;animation-duration:${(1.6 + Math.random() * 1.4).toFixed(2)}s;animation-delay:${(Math.random() * 1.0).toFixed(2)}s;width:${6 + (i % 3) * 3}px;height:${6 + (i % 3) * 3}px`;
+          frag.appendChild(c);
+        }
+        box.appendChild(frag);
+      }
+      document.body.appendChild(box);
+      const token = ++rarityPopToken;
+      window.setTimeout(() => { if (token === rarityPopToken) box.remove(); }, dur + 550);
+    }
 
     let fxToken = 0;
     function playTierFx(tier) {
