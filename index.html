@@ -115,6 +115,22 @@
       );
     }
 
+    /* CRT scanlines on the dive world (same pattern as the main menu) */
+    #worldViewport::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.14) 0px,
+        rgba(255, 255, 255, 0.14) 1px,
+        rgba(12, 28, 42, 0.06) 2px,
+        rgba(12, 28, 42, 0.06) 4px
+      );
+    }
+
     .menu-scene-svg {
       position: absolute;
       inset: 0;
@@ -447,6 +463,15 @@
       border-color: #38bdf8;
       color: #e0f2fe;
       background: rgba(14, 38, 64, 0.98);
+    }
+
+    /* Snowy Pines: completion banner uses the snow blues instead of the hardcoded rainforest green */
+    .menu-hero-stage.menu-snow-theme #homeDailyShareBox {
+      background: rgba(8, 22, 38, 0.95) !important;
+      border-color: #38bdf8 !important;
+    }
+    .menu-hero-stage.menu-snow-theme #homeDailyShareTitle {
+      color: #7dd3fc !important;
     }
 
     .menu-pack-drawer {
@@ -1523,7 +1548,6 @@
       #birdAvatarStage,
       #birdAvatarStage.diving-suspense,
       .bird-idle-bob,
-      .bird-wing-pixel,
       .liana-vine-group,
       .drifting-mote,
       .canopy-btn,
@@ -1549,7 +1573,7 @@
     body.reduced-motion #birdAvatarStage,
     body.reduced-motion #birdAvatarStage.diving-suspense,
     body.reduced-motion .bird-idle-bob,
-    body.reduced-motion .bird-wing-pixel,
+    body.reduced-motion #birdAvatarStage.diving-suspense .bird-wing-pixel,
     body.reduced-motion .liana-vine-group,
     body.reduced-motion .drifting-mote,
     body.reduced-motion .canopy-btn,
@@ -1835,6 +1859,14 @@
     body.index-overlay #menuScreen { pointer-events: none; }
     body.reduced-motion.index-overlay #indexScreen { animation: none !important; }
 </style>
+  <style id="perf-lite-styles">
+    /* Performance Mode: drops the costly ambient effects, keeps the bird's own idle flap and bob. */
+    body.perf-lite[data-screen="menuScreen"] #worldViewport { display: none !important; }
+    body.perf-lite:not([data-screen="diveScreen"]) .forest-camera-track { will-change: auto !important; }
+    body.perf-lite #menuScreen { will-change: auto; }
+    body.perf-lite :is(.drifting-mote, .liana-vine-group, .glow-pulse, .glyph, .aurora, .sparkle, .river-shimmer, .fall, .sap, .fx-bfly, .fx-bfly::before, .fx-bfly::after, .snow-fall) { animation: none !important; }
+    body.perf-lite .drifting-mote, body.perf-lite .fx-bfly { display: none !important; }
+  </style>
 </head>
 <body>
   <!-- Discovery Toast -->
@@ -2717,6 +2749,11 @@
         <label class="hud-chip" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
           <span>Reduced Motion</span>
           <input id="optReducedMotionCheckbox" type="checkbox" style="width:18px;height:18px;" />
+        </label>
+
+        <label class="hud-chip" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;" title="Turns off background effects that can cause lag on some computers. Keeps the bird animations.">
+          <span>Performance Mode <span style="opacity:.65;font-size:11px;">(less lag)</span></span>
+          <input id="optPerfModeCheckbox" type="checkbox" style="width:18px;height:18px;" />
         </label>
 
         <!-- BDL1: Save Code Backup & Restore -->
@@ -3910,7 +3947,129 @@ South Polar Skua|Stercorarius maccormicki|Stercorariidae|S|m|c|bbbk|B
 Antarctic Tern|Sterna vittata|Laridae|S|s|m|gwgr|B
 Egyptian Goose|Alopochen aegyptiaca|Anatidae|W|m|m|bcbo|mask=m;I
 African Penguin|Spheniscus demersus|Spheniscidae|W|m|c|kwkg|bar=k;I
-Sword-billed Hummingbird|Ensifera ensifera|Trochilidae|R|t|o|nwnk|beak;T`.split("\n");
+Sword-billed Hummingbird|Ensifera ensifera|Trochilidae|R|t|o|nwnk|beak;T
+Rufous-collared Sparrow|Zonotrichia capensis|Passerellidae|F|s|f|gwbg|T
+Great Kiskadee|Pitangus sulphuratus|Tyrannidae|F|m|f|bybk|mask=k;T
+Tropical Kingbird|Tyrannus melancholicus|Tyrannidae|F|s|f|gyGk|T
+Vermilion Flycatcher|Pyrocephalus rubinus|Tyrannidae|F|t|m|rrsk|T
+Blue-gray Tanager|Thraupis episcopus|Thraupidae|F|s|f|llug|T
+Palm Tanager|Thraupis palmarum|Thraupidae|F|s|f|vvkg|T
+Scarlet-rumped Tanager|Ramphocelus passerinii|Thraupidae|F|s|m|kkkg|bar=r;T
+Flame-colored Tanager|Piranga bidentata|Thraupidae|F|s|m|ookg|bar=w;T
+Golden-hooded Tanager|Stilpnia larvata|Thraupidae|R|t|m|uuuk|cap=y;T
+Paradise Tanager|Tangara chilensis|Thraupidae|R|s|c|nyuk|throat=r;T
+Blue Dacnis|Dacnis cayana|Thraupidae|R|t|m|uukk|T
+Bananaquit|Coereba flaveola|Thraupidae|F|t|f|kykk|bar=w;T
+Saffron Finch|Sicalis flaveola|Thraupidae|F|s|f|yyyg|T
+Blue-black Grassquit|Volatinia jacarina|Thraupidae|F|t|f|hhhk|T
+Rufous Hornero|Furnarius rufus|Furnariidae|F|m|m|mcmk|T
+Southern Lapwing|Vanellus chilensis|Charadriidae|W|m|f|gwbo|crest;T
+Hoatzin|Opisthocomus hoazin|Opisthocomidae|R|l|o|bcbf|crest;T
+Scarlet Macaw|Ara macao|Psittacidae|R|l|c|rruc|T
+Blue-and-yellow Macaw|Ara ararauna|Psittacidae|R|l|c|uyuk|T
+Green-winged Macaw|Ara chloropterus|Psittacidae|R|l|o|rrnk|T
+Hyacinth Macaw|Anodorhynchus hyacinthinus|Psittacidae|R|l|o|jjjk|T
+Monk Parakeet|Myiopsitta monachus|Psittacidae|F|m|f|ngno|T
+Orange-winged Amazon|Amazona amazonica|Psittacidae|R|m|m|nnnk|bar=o;T
+Keel-billed Toucan|Ramphastos sulfuratus|Ramphastidae|R|l|m|kwkn|throat=y;beak;T
+Toco Toucan|Ramphastos toco|Ramphastidae|R|l|c|kwko|beak;T
+Emerald Toucanet|Aulacorhynchus prasinus|Ramphastidae|R|m|c|nnny|beak;T
+Collared Aracari|Pteroglossus torquatus|Ramphastidae|R|m|c|ndyc|beak;T
+Resplendent Quetzal|Pharomachrus mocinno|Trogonidae|R|m|o|nrny|crest;T
+Violaceous Trogon|Trogon violaceus|Trogonidae|R|s|c|gyky|T
+Blue-crowned Motmot|Momotus momota|Momotidae|R|m|c|nmnk|cap=u;T
+Turquoise-browed Motmot|Eumomota superciliosa|Momotidae|R|m|c|mnlk|cap=l;T
+Ringed Kingfisher|Megaceryle torquata|Alcedinidae|W|m|m|umuk|crest;T
+Amazon Kingfisher|Chloroceryle amazona|Alcedinidae|W|s|m|nwnk|T
+Long-billed Starthroat|Heliomaster longirostris|Trochilidae|F|s|m|nwnk|beak;T
+Rufous-tailed Hummingbird|Amazilia tzacatl|Trochilidae|F|t|f|ngnr|T
+Violet-headed Hummingbird|Klais guimeti|Trochilidae|R|t|c|nwnk|cap=p;T
+Sparkling Violetear|Colibri coruscans|Trochilidae|F|s|m|nnnk|mask=u;T
+Booted Racket-tail|Ocreatus underwoodii|Trochilidae|R|t|o|nwnk|T
+Purple-throated Woodstar|Philodice mitchellii|Trochilidae|R|t|m|nwnk|throat=p;T
+Giant Hummingbird|Patagona gigas|Trochilidae|F|s|o|bwbk|T
+Guianan Cock-of-the-rock|Rupicola rupicola|Cotingidae|R|m|o|oook|crest;T
+Red-capped Manakin|Ceratopipra mentalis|Pipridae|R|t|c|kkkk|cap=r;T
+Golden-headed Manakin|Ceratopipra erythrocephala|Pipridae|R|t|c|kkkk|cap=y;T
+Blue Manakin|Chiroxiphia caudata|Pipridae|R|t|c|uukk|cap=r;T
+Crested Oropendola|Psarocolius decumanus|Icteridae|R|m|m|kmky|T
+Montezuma Oropendola|Psarocolius montezuma|Icteridae|R|m|c|bmky|T
+Yellow-rumped Cacique|Cacicus cela|Icteridae|R|m|m|kkkc|bar=y;T
+Troupial|Icterus icterus|Icteridae|F|m|m|oowk|mask=k;T
+Shiny Cowbird|Molothrus bonariensis|Icteridae|F|s|f|kkkk|T
+Spectacled Owl|Pulsatrix perspicillata|Strigidae|R|l|c|bwbk|T
+Harpy Eagle|Harpia harpyja|Accipitridae|R|l|o|gwkk|crest;T
+King Vulture|Sarcoramphus papa|Cathartidae|R|l|o|wwkk|mask=o;T
+Andean Condor|Vultur gryphus|Cathartidae|F|l|o|kwkg|T
+Scarlet Ibis|Eudocimus ruber|Threskiornithidae|W|m|c|rrrk|beak;T
+Boat-billed Heron|Cochlearius cochlearius|Ardeidae|W|m|c|gwgk|T
+Sunbittern|Eurypyga helias|Eurypygidae|W|m|o|bwbk|T
+Jabiru|Jabiru mycteria|Ciconiidae|W|l|o|wwkk|throat=r;T
+Greater Rhea|Rhea americana|Rheidae|F|l|m|gwgg|T
+Chilean Flamingo|Phoenicopterus chilensis|Phoenicopteridae|W|l|m|iiik|T
+Magellanic Penguin|Spheniscus magellanicus|Spheniscidae|W|m|m|kwkg|bar=k;T
+Humboldt Penguin|Spheniscus humboldti|Spheniscidae|W|m|c|kwkg|T
+Blue-footed Booby|Sula nebouxii|Sulidae|W|m|c|bwbg|T
+Magnificent Frigatebird|Fregata magnificens|Fregatidae|W|l|m|kkkg|T
+Torrent Duck|Merganetta armata|Anatidae|W|s|c|gwgr|T
+Muscovy Duck|Cairina moschata|Anatidae|W|m|m|kwkr|T
+Great Curassow|Crax rubra|Cracidae|R|l|c|kwkk|crest;T
+Great Tinamou|Tinamus major|Tinamidae|R|m|m|bcbg|T
+White-throated Magpie-Jay|Calocitta formosa|Corvidae|F|m|c|uwuk|crest;T
+Plush-crested Jay|Cyanocorax chrysops|Corvidae|F|m|m|uyuk|crest;T
+Clay-colored Thrush|Turdus grayi|Turdidae|F|s|f|bcbg|T
+Rufous-bellied Thrush|Turdus rufiventris|Turdidae|F|s|f|bobg|T
+Common Potoo|Nyctibius griseus|Nyctibiidae|R|m|c|gwgk|T
+Oilbird|Steatornis caripensis|Steatornithidae|R|m|o|bcbg|T
+Roadside Hawk|Rupornis magnirostris|Accipitridae|F|m|f|gcgy|T
+Snail Kite|Rostrhamus sociabilis|Accipitridae|W|m|m|gggk|T
+Wattled Jacana|Jacana jacana|Jacanidae|W|s|f|kmky|T
+Southern Screamer|Chauna torquata|Anhimidae|W|l|c|gwgg|T
+Rufous-tailed Jacamar|Galbula ruficauda|Galbulidae|R|s|m|nwnk|beak;T
+Smooth-billed Ani|Crotophaga ani|Cuculidae|F|m|f|kkkk|T
+Groove-billed Ani|Crotophaga sulcirostris|Cuculidae|F|m|f|kkkk|T
+Squirrel Cuckoo|Piaya cayana|Cuculidae|R|m|m|mmbk|T
+Rainbow Lorikeet|Trichoglossus moluccanus|Psittacidae|F|s|f|nnur|I
+Sulphur-crested Cockatoo|Cacatua galerita|Cacatuidae|F|l|f|wwwk|crest;I
+Galah|Eolophus roseicapilla|Cacatuidae|F|m|f|gigk|I
+Laughing Kookaburra|Dacelo novaeguineae|Alcedinidae|F|m|m|bwbg|I
+Rainbow Bee-eater|Merops ornatus|Meropidae|F|s|m|nyuk|I
+Superb Fairywren|Malurus cyaneus|Maluridae|F|t|m|uubk|I
+Australian Magpie|Gymnorhina tibicen|Artamidae|F|m|f|kwkg|I
+Willie Wagtail|Rhipidura leucophrys|Rhipiduridae|F|s|f|kwkk|I
+Kea|Nestor notabilis|Psittacidae|S|m|c|nnnk|I
+Tui|Prosthemadera novaeseelandiae|Meliphagidae|F|s|m|kkuk|throat=w;I
+Kakapo|Strigops habroptilus|Strigopidae|R|l|o|vvgk|I
+Takahe|Porphyrio hochstetteri|Rallidae|W|m|c|uunr|I
+Little Penguin|Eudyptula minor|Spheniscidae|W|s|m|uwuk|I
+Rose-ringed Parakeet|Psittacula krameri|Psittacidae|F|m|f|nnnr|I
+Indian Peafowl|Pavo cristatus|Phasianidae|F|l|m|uunr|crest;I
+Oriental Magpie-Robin|Copsychus saularis|Muscicapidae|F|s|f|kwkk|I
+Common Myna|Acridotheres tristis|Sturnidae|F|s|f|bkby|I
+Great Hornbill|Buceros bicornis|Bucerotidae|R|l|o|kwky|beak;I
+Red-whiskered Bulbul|Pycnonotus jocosus|Pycnonotidae|F|s|f|bwbk|crest;I
+Purple Sunbird|Cinnyris asiaticus|Nectariniidae|F|t|m|ppkk|I
+Greater Bird-of-paradise|Paradisaea apoda|Paradisaeidae|R|m|o|bybk|I
+Victoria Crowned Pigeon|Goura victoria|Columbidae|R|l|o|ulug|crest;I
+Black Swan|Cygnus atratus|Anatidae|W|l|m|kkkr|I
+Australian Pelican|Pelecanus conspicillatus|Pelecanidae|W|l|m|wwkc|I
+Eurasian Wren|Troglodytes troglodytes|Troglodytidae|F|t|f|bmbg|P
+European Robin|Erithacus rubecula|Muscicapidae|F|t|f|bwbk|throat=o;P
+Eurasian Blue Tit|Cyanistes caeruleus|Paridae|F|t|f|nyuk|cap=u;P
+Great Tit|Parus major|Paridae|F|t|f|nykk|cap=k;P
+European Bee-eater|Merops apiaster|Meropidae|F|s|c|bynk|P
+Common Kingfisher|Alcedo atthis|Alcedinidae|W|s|m|luok|P
+Eurasian Jay|Garrulus glandarius|Corvidae|F|m|f|gfug|P
+Eurasian Magpie|Pica pica|Corvidae|F|m|f|kwuk|P
+Eurasian Oystercatcher|Haematopus ostralegus|Haematopodidae|W|m|f|kwkr|P
+Northern Gannet|Morus bassanus|Sulidae|W|l|m|wwky|P
+Common Eider|Somateria mollissima|Anatidae|W|m|m|wkkg|P
+Great Crested Grebe|Podiceps cristatus|Podicipedidae|W|m|m|bwby|crest;P
+Common Crane|Grus grus|Gruidae|W|l|m|gggk|P
+Eurasian Eagle-Owl|Bubo bubo|Strigidae|F|l|c|bmbk|P
+Western Capercaillie|Tetrao urogallus|Phasianidae|S|l|c|kgkw|P
+Black Grouse|Lyrurus tetrix|Phasianidae|S|m|m|kkkw|P
+Common Cuckoo|Cuculus canorus|Cuculidae|F|m|m|gwgk|P`.split("\n");
     (() => {
       const HB = { R: "Rainforest", S: "Snowy Pine", W: "Wetland & Coast", F: "Woodland & Sky" };
       const RG = { N: "Nearctic", P: "Palearctic", B: "Boreal & Arctic", T: "Neotropics", I: "Indo-Pacific" };
@@ -4350,7 +4509,7 @@ Sword-billed Hummingbird|Ensifera ensifera|Trochilidae|R|t|o|nwnk|beak;T`.split(
       { id: "p-finch", difficulty: 2, prompt: "Name a finch, grosbeak, or crossbill.", match: (sp) => sp.family === "Fringillidae" || /Grosbeak/.test(sp.name) },
       { id: "p-flycatcher", difficulty: 3, prompt: "Name a flycatcher, kingbird, or phoebe.", match: (sp) => sp.family === "Tyrannidae" },
       { id: "p-corvid", difficulty: 1, prompt: "Name a jay, crow, raven, or magpie.", match: (sp) => sp.family === "Corvidae" },
-      { id: "p-small", difficulty: 2, prompt: "Name a tiny bird.", match: (sp) => sp.size === "Tiny" },
+      { id: "p-small", difficulty: 2, prompt: "Name a small bird.", match: (sp) => sp.size === "Tiny" || sp.size === "Small" },
       { id: "p-big", difficulty: 2, prompt: "Name a large bird.", match: (sp) => sp.size === "Large" },
       { id: "p-nearctic", difficulty: 1, prompt: "Name a bird native to North America.", match: (sp) => sp.region === "Nearctic" || sp.region === "Boreal & Arctic" },
       { id: "p-neotropic", difficulty: 3, prompt: "Name a bird of Central or South America.", match: (sp) => sp.region === "Neotropics" }
@@ -6998,5 +7157,44 @@ Sword-billed Hummingbird|Ensifera ensifera|Trochilidae|R|t|o|nwnk|beak;T`.split(
       initApp();
     }
   </script>
+<script id="perf-governor">
+(function () {
+  var KEY = "birdillion-perf-mode"; // "on" | "off"; missing = auto-detect
+  function get() { try { return window.localStorage.getItem(KEY); } catch (_) { return null; } }
+  function set(v) { try { window.localStorage.setItem(KEY, v); } catch (_) {} }
+  var cb = document.getElementById("optPerfModeCheckbox");
+  function apply(on) { document.body.classList.toggle("perf-lite", on); if (cb) cb.checked = on; }
+  var stored = get();
+  apply(stored === "on");
+  if (cb) cb.addEventListener("change", function () { set(cb.checked ? "on" : "off"); apply(cb.checked); });
+  if (stored !== null) return; // the player's own choice always wins
+
+  // Auto-detect: if the page can't hold ~40fps, switch Performance Mode on once and remember it.
+  var done = false;
+  function sample(delayMs, lenMs) {
+    window.setTimeout(function () {
+      if (done || document.hidden) return;
+      var last = 0, gaps = [], t0 = performance.now();
+      (function tick(now) {
+        if (done) return;
+        if (document.hidden) { return; }
+        if (last) gaps.push(now - last);
+        last = now;
+        if (now - t0 < lenMs) { requestAnimationFrame(tick); return; }
+        if (gaps.length < 30) return;
+        gaps.sort(function (x, y) { return x - y; });
+        var p75 = gaps[Math.floor(gaps.length * 0.75)];
+        if (p75 > 26) { done = true; set("on"); apply(true); }
+      })(performance.now());
+      requestAnimationFrame(function () {});
+    }, delayMs);
+  }
+  sample(2500, 3500); // on the menu
+  var seenDive = false;
+  new MutationObserver(function () {
+    if (!seenDive && document.body.getAttribute("data-screen") === "diveScreen") { seenDive = true; sample(2600, 3500); }
+  }).observe(document.body, { attributes: true, attributeFilter: ["data-screen"] });
+})();
+</script>
 </body>
 </html>
